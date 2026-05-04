@@ -79,13 +79,13 @@ export default function Footer() {
               <li className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-white/40 shrink-0" strokeWidth={1.5} />
                 <span className="text-sm font-mono text-white/60">
-                  0200 08 3737
+                  
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-white/40 shrink-0" strokeWidth={1.5} />
                 <span className="text-sm text-white/60">
-                  contact@reclamations.gov.ma
+                  
                 </span>
               </li>
             </ul>

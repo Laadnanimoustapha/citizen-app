@@ -22,43 +22,79 @@ export default function HomePage() {
 
       <main className="flex-1 pt-24">
         {/* Hero Section */}
-        <section className="bg-surface py-16 lg:py-24" aria-labelledby="hero-heading">
-          <div className="container-app">
-            <div className="max-w-3xl">
-              <p className="text-sm font-medium text-sovereign tracking-wide uppercase mb-4">
-                Portail National des Reclamations
-              </p>
-              <h1
-                id="hero-heading"
-                className="text-2xl sm:text-[2.5rem] sm:leading-[3rem] font-bold text-ink mb-6"
-              >
-                Votre voix compte.
-                <br />
-                <span className="text-sovereign">Faites-vous entendre.</span>
-              </h1>
-              <p className="text-base text-muted leading-relaxed max-w-xl mb-8">
-                Conformement a l&apos;article 156 de la Constitution, les services
-                publics recoivent les observations et les reclamations des
-                usagers et en assurent le suivi.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/soumettre"
-                  className="btn btn-sovereign"
-                  id="cta-submit"
+        <section
+          className="relative overflow-hidden bg-surface py-20 lg:py-28"
+          aria-labelledby="hero-heading"
+        >
+          {/* Background map image -- positioned right, faded */}
+          <div
+            className="absolute inset-0 bg-no-repeat bg-right bg-contain opacity-70 lg:opacity-100 pointer-events-none mix-blend-multiply"
+            style={{ backgroundImage: "url('/images/hero-section-background.png')" }}
+            aria-hidden="true"
+          />
+          {/* Gradient overlay -- ensures text readability on left */}
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-surface via-surface/90 to-transparent pointer-events-none"
+            aria-hidden="true"
+          />
+
+          <div className="container-app relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              {/* Text column */}
+              <div className="max-w-xl">
+                <p className="text-xs font-semibold text-sovereign tracking-[0.15em] uppercase mb-5">
+                  Portail des Reclamations
+                </p>
+                <h1
+                  id="hero-heading"
+                  className="text-3xl sm:text-4xl lg:text-[2.75rem] lg:leading-[3.25rem] font-bold text-ink mb-6 tracking-tight"
                 >
-                  <FileText className="w-5 h-5" strokeWidth={1.5} />
-                  Soumettre une reclamation
-                </Link>
-                <Link
-                  href="/suivre"
-                  className="btn btn-secondary"
-                  id="cta-track"
-                >
-                  <Search className="w-5 h-5" strokeWidth={1.5} />
-                  Suivre ma reclamation
-                </Link>
+                  Votre voix compte.
+                  <br />
+                  <span className="text-sovereign">Faites-vous entendre.</span>
+                </h1>
+                <p className="text-base text-muted leading-relaxed max-w-md mb-10">
+                  Conformement a l&apos;article 156 de la Constitution, les services
+                  publics recoivent les observations et les reclamations des
+                  usagers et en assurent le suivi.
+                </p>
+
+                {/* CTA row */}
+                <div className="flex flex-col sm:flex-row gap-3 mb-10">
+                  <Link
+                    href="/soumettre"
+                    className="btn btn-sovereign text-base px-8"
+                    id="cta-submit"
+                  >
+                    <FileText className="w-5 h-5" strokeWidth={1.5} />
+                    Soumettre une reclamation
+                  </Link>
+                  <Link
+                    href="/suivre"
+                    className="btn btn-secondary text-base px-8"
+                    id="cta-track"
+                  >
+                    <Search className="w-5 h-5" strokeWidth={1.5} />
+                    Suivre ma reclamation
+                  </Link>
+                </div>
+
+                {/* Trust indicators */}
+                <div className="flex items-center gap-6 text-xs text-muted">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-civic" strokeWidth={1.5} />
+                    <span>Plateforme securisee</span>
+                  </div>
+                  <div className="w-px h-4 bg-border" aria-hidden="true" />
+                  <div className="flex items-center gap-2">
+                    <Search className="w-4 h-4 text-civic" strokeWidth={1.5} />
+                    <span>Suivi en temps reel</span>
+                  </div>
+                </div>
               </div>
+
+              {/* Right column -- intentionally empty on desktop to let the map show through */}
+              <div className="hidden lg:block" aria-hidden="true" />
             </div>
           </div>
         </section>
@@ -73,7 +109,7 @@ export default function HomePage() {
               <StatItem value={MOCK_STATS.total.toLocaleString("fr-FR")} label="Reclamations recues" />
               <StatItem value={MOCK_STATS.resolved.toLocaleString("fr-FR")} label="Reclamations traitees" />
               <StatItem value={`${MOCK_STATS.averageResolutionDays}j`} label="Delai moyen de traitement" />
-              <StatItem value={`${Math.round((MOCK_STATS.resolved / MOCK_STATS.total) * 100)}%`} label="Taux de resolution" />
+              <StatItem value={`${MOCK_STATS.total > 0 ? Math.round((MOCK_STATS.resolved / MOCK_STATS.total) * 100) : 0}%`} label="Taux de resolution" />
             </div>
           </div>
         </section>
@@ -152,23 +188,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Constitutional Quote */}
-        <section className="py-16" aria-label="Reference constitutionnelle">
-          <div className="container-app">
-            <blockquote className="max-w-3xl mx-auto text-center">
-              <p className="text-base italic text-muted leading-relaxed mb-4">
-                &laquo; Les services publics recoivent les observations de leurs
-                usagers, leurs propositions et leurs doleances, et en assurent
-                le suivi. Ils rendent compte de la gestion des fonds publics
-                conformement a la legislation en vigueur et sont soumis, a cet
-                egard, aux obligations de controle et d&apos;evaluation. &raquo;
-              </p>
-              <footer className="text-sm font-medium text-sovereign">
-                Article 156 -- Constitution du Royaume du Maroc
-              </footer>
-            </blockquote>
-          </div>
-        </section>
       </main>
 
       <Footer />
@@ -205,7 +224,7 @@ function ServiceCard({
   return (
     <Link href={href} id={id} className="card group block">
       <article className="p-6">
-        <div className="w-14 h-14 rounded-md bg-sovereign-light text-sovereign flex items-center justify-center mb-4 group-hover:bg-sovereign group-hover:text-white transition-colors duration-[200ms]">
+        <div className="mb-4 text-sovereign">
           {icon}
         </div>
         <h3 className="text-lg font-semibold text-ink mb-2">{title}</h3>

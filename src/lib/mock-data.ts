@@ -140,11 +140,11 @@ export const MOCK_COMPLAINTS: Complaint[] = [
 ];
 
 export const MOCK_STATS: DashboardStats = {
-  total: 1247,
-  open: 342,
-  inProgress: 289,
-  resolved: 518,
-  rejected: 98,
-  averageResolutionDays: 12,
-  todayNew: 15,
+  total: 0,
+  open: 0,
+  inProgress: 0,
+  resolved: 0,
+  rejected: 0,
+  averageResolutionDays: 0,
+  todayNew: 0,
 };

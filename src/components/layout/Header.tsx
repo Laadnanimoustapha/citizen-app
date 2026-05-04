@@ -15,7 +15,7 @@ export default function Header() {
       <div className="bg-sovereign">
         <div className="container-app flex items-center justify-between h-8">
           <p className="text-xs text-white/80">
-            Royaume du Maroc -- Portail National des Reclamations
+            Royaume du Maroc -- commune territoriale zaida -- Portail des Reclamations
           </p>
           <div className="flex items-center gap-4">
             <button
@@ -39,17 +39,12 @@ export default function Header() {
         {/* Logo / Brand */}
         <Link
           href="/"
-          className="flex items-center gap-3 text-ink hover:text-sovereign transition-colors duration-[150ms]"
+          className="flex flex-col text-ink hover:text-sovereign transition-colors duration-[150ms]"
         >
-          <div className="w-10 h-10 rounded-full bg-sovereign flex items-center justify-center shrink-0">
-            <FileText className="w-5 h-5 text-white" strokeWidth={1.5} />
-          </div>
-          <div className="hidden sm:block">
-            <p className="text-lg font-semibold leading-tight">Reclamations</p>
-            <p className="text-xs text-muted leading-tight">
-              Portail Citoyen
-            </p>
-          </div>
+          <p className="text-lg font-semibold leading-tight">Reclamations</p>
+          <p className="text-xs text-muted leading-tight">
+            Portail Citoyen
+          </p>
         </Link>
 
         {/* Desktop navigation */}
