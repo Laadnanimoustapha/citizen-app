@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useState, useRef } from "react";
 
 interface StatsDiagramProps {
   totalComplaints: string;
@@ -13,8 +15,84 @@ export default function StatsDiagram({
   averageDays,
   resolutionRate,
 }: StatsDiagramProps) {
+  // State for node positions
+  const [nodes, setNodes] = useState<Record<string, { x: number; y: number }>>({
+    n1: { x: 120, y: 180 },
+    n2: { x: 340, y: 280 },
+    n3: { x: 560, y: 120 },
+    n4: { x: 780, y: 280 },
+  });
+
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [dragInfo, setDragInfo] = useState<{
+    id: string;
+    startX: number;
+    startY: number;
+    nodeStartX: number;
+    nodeStartY: number;
+  } | null>(null);
+
+  const edges = [
+    { source: "n1", target: "n3" },
+    { source: "n1", target: "n2" },
+    { source: "n2", target: "n3" },
+    { source: "n3", target: "n4" },
+    { source: "n1", target: "n4" },
+    { source: "n2", target: "n4" },
+  ];
+
+  const nodeData = [
+    { id: "n1", value: totalComplaints, label: "Reclamations recues", delay: "0.2s" },
+    { id: "n2", value: resolvedComplaints, label: "Reclamations traitees", delay: "0.5s" },
+    { id: "n3", value: averageDays, label: "Delai moyen", delay: "0.8s" },
+    { id: "n4", value: resolutionRate, label: "Taux de resolution", delay: "1.1s" },
+  ];
+
+  // Dynamic orthogonal line drawing
+  const drawStepLine = (x1: number, y1: number, x2: number, y2: number) => {
+    const midX = (x1 + x2) / 2;
+    return `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+  };
+
+  // Drag Handlers
+  const handlePointerDown = (e: React.PointerEvent<SVGGElement>, id: string) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragInfo({
+      id,
+      startX: e.clientX,
+      startY: e.clientY,
+      nodeStartX: nodes[id].x,
+      nodeStartY: nodes[id].y,
+    });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGGElement>) => {
+    if (!dragInfo || !svgRef.current) return;
+    const CTM = svgRef.current.getScreenCTM();
+    if (!CTM) return;
+
+    const dx = (e.clientX - dragInfo.startX) / CTM.a;
+    const dy = (e.clientY - dragInfo.startY) / CTM.d;
+
+    setNodes((prev) => ({
+      ...prev,
+      [dragInfo.id]: {
+        x: dragInfo.nodeStartX + dx,
+        y: dragInfo.nodeStartY + dy,
+      },
+    }));
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<SVGGElement>) => {
+    if (dragInfo) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+      setDragInfo(null);
+    }
+  };
+
   return (
-    <div className="w-full overflow-x-auto hide-scrollbar">
+    <div className="w-full overflow-x-auto hide-scrollbar select-none">
       <style>
         {`
           @keyframes drawPath {
@@ -38,87 +116,62 @@ export default function StatsDiagram({
       </style>
       <div className="min-w-[1000px] w-full">
         <svg
+          ref={svgRef}
           viewBox="0 0 900 420"
-          className="w-full h-auto font-sans"
+          className="w-full h-auto font-sans overflow-visible"
         >
           {/* Connecting Lines */}
           <g className="stroke-white/20" fill="none" strokeWidth="3" strokeLinejoin="miter">
-            {/* L1: C1 top to C3 top */}
-            <path className="animate-draw" style={{ animationDelay: "0s" }} d="M 120 120 L 120 40 L 560 40 L 560 60" />
-            
-            {/* L2: C1 right to C2 left */}
-            <path className="animate-draw" style={{ animationDelay: "0.2s" }} d="M 180 180 L 240 180 L 240 280 L 280 280" />
-            
-            {/* L3: C2 top to C3 left-upper */}
-            <path className="animate-draw" style={{ animationDelay: "0.4s" }} d="M 340 220 L 340 90 L 508 90" />
-            
-            {/* L4: C3 right to C4 top */}
-            <path className="animate-draw" style={{ animationDelay: "0.6s" }} d="M 620 120 L 780 120 L 780 220" />
-            
-            {/* L5: C3 bottom to C4 left */}
-            <path className="animate-draw" style={{ animationDelay: "0.7s" }} d="M 560 180 L 560 280 L 720 280" />
-            
-            {/* L6: Bottom trunk (C1 bottom to C4 bottom) */}
-            <path className="animate-draw" style={{ animationDelay: "0.3s" }} d="M 120 240 L 120 380 L 780 380 L 780 340" />
-            
-            {/* L7: C2 bottom to Bottom trunk */}
-            <path className="animate-draw" style={{ animationDelay: "0.5s" }} d="M 340 340 L 340 380" />
-            
-            {/* L8: Bottom trunk to C3 left-lower */}
-            <path className="animate-draw" style={{ animationDelay: "0.5s" }} d="M 460 380 L 460 150 L 508 150" />
+            {edges.map((edge, i) => {
+              const s = nodes[edge.source];
+              const t = nodes[edge.target];
+              return (
+                <path
+                  key={i}
+                  d={drawStepLine(s.x, s.y, t.x, t.y)}
+                  className="animate-draw"
+                  style={{ animationDelay: `${i * 0.1}s` }}
+                />
+              );
+            })}
           </g>
 
-          {/* Node 1: Reclamations recues */}
-          <g className="animate-node" style={{ animationDelay: "0.2s" }}>
-            <circle cx="120" cy="180" r="60" className="fill-sovereign stroke-white/40" strokeWidth="3" />
-            <foreignObject x="60" y="120" width="120" height="120">
-              <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-transparent">
-                <span className="text-3xl font-bold text-white">{totalComplaints}</span>
-                <span className="text-[10px] font-bold text-white/70 uppercase leading-tight mt-1 tracking-wider">
-                  Reclamations recues
-                </span>
-              </div>
-            </foreignObject>
-          </g>
-
-          {/* Node 2: Reclamations traitees */}
-          <g className="animate-node" style={{ animationDelay: "0.5s" }}>
-            <circle cx="340" cy="280" r="60" className="fill-sovereign stroke-white/40" strokeWidth="3" />
-            <foreignObject x="280" y="220" width="120" height="120">
-              <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-transparent">
-                <span className="text-3xl font-bold text-white">{resolvedComplaints}</span>
-                <span className="text-[10px] font-bold text-white/70 uppercase leading-tight mt-1 tracking-wider">
-                  Reclamations traitees
-                </span>
-              </div>
-            </foreignObject>
-          </g>
-
-          {/* Node 3: Delai moyen */}
-          <g className="animate-node" style={{ animationDelay: "0.8s" }}>
-            <circle cx="560" cy="120" r="60" className="fill-sovereign stroke-white/40" strokeWidth="3" />
-            <foreignObject x="500" y="60" width="120" height="120">
-              <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-transparent">
-                <span className="text-3xl font-bold text-white">{averageDays}</span>
-                <span className="text-[10px] font-bold text-white/70 uppercase leading-tight mt-1 tracking-wider">
-                  Delai moyen
-                </span>
-              </div>
-            </foreignObject>
-          </g>
-
-          {/* Node 4: Taux de resolution */}
-          <g className="animate-node" style={{ animationDelay: "1.1s" }}>
-            <circle cx="780" cy="280" r="60" className="fill-sovereign stroke-white/40" strokeWidth="3" />
-            <foreignObject x="720" y="220" width="120" height="120">
-              <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-transparent">
-                <span className="text-3xl font-bold text-white">{resolutionRate}</span>
-                <span className="text-[10px] font-bold text-white/70 uppercase leading-tight mt-1 tracking-wider">
-                  Taux de resolution
-                </span>
-              </div>
-            </foreignObject>
-          </g>
+          {/* Interactive Nodes */}
+          {nodeData.map((data) => {
+            const pos = nodes[data.id];
+            const isDragging = dragInfo?.id === data.id;
+            return (
+              <g
+                key={data.id}
+                style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+              >
+                <g
+                  className={`cursor-grab active:cursor-grabbing ${!dragInfo ? "animate-node" : ""}`}
+                  style={{ animationDelay: data.delay }}
+                  onPointerDown={(e) => handlePointerDown(e, data.id)}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                >
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="60"
+                    className={`fill-sovereign stroke-white/40 transition-colors ${isDragging ? "stroke-white/80 fill-sovereign-mid" : ""}`}
+                    strokeWidth="3"
+                  />
+                  <foreignObject x="-60" y="-60" width="120" height="120" className="pointer-events-none">
+                    <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-transparent pointer-events-none">
+                      <span className="text-3xl font-bold text-white">{data.value}</span>
+                      <span className="text-[10px] font-bold text-white/70 uppercase leading-tight mt-1 tracking-wider">
+                        {data.label}
+                      </span>
+                    </div>
+                  </foreignObject>
+                </g>
+              </g>
+            );
+          })}
         </svg>
       </div>
     </div>
