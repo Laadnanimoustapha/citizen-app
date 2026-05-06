@@ -121,7 +121,7 @@ export default function HomePage() {
 
         {/* Statistics Bar (Architectural Layout) */}
         <section
-          className="bg-sovereign py-12 lg:py-16 overflow-hidden"
+          className="bg-sovereign overflow-hidden border-y border-sovereign-mid/30"
           aria-label="Statistiques du portail"
         >
           <StatsDiagram

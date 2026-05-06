@@ -14,7 +14,7 @@ export default function StatsDiagram({
   resolutionRate,
 }: StatsDiagramProps) {
   return (
-    <div className="w-full overflow-x-auto py-8 hide-scrollbar">
+    <div className="w-full overflow-x-auto hide-scrollbar">
       <style>
         {`
           @keyframes drawPath {
@@ -36,11 +36,10 @@ export default function StatsDiagram({
           }
         `}
       </style>
-      <div className="min-w-[1000px] w-full flex justify-center">
+      <div className="min-w-[1000px] w-full">
         <svg
           viewBox="0 0 900 420"
           className="w-full h-auto font-sans"
-          style={{ maxHeight: "500px" }}
         >
           {/* Connecting Lines */}
           <g className="stroke-white/20" fill="none" strokeWidth="3" strokeLinejoin="miter">
