@@ -120,7 +120,7 @@ export default function HomePage() {
 
         {/* Statistics Bar */}
         <section
-          className="bg-sovereign py-8"
+          className="bg-sovereign py-12 lg:py-16"
           aria-label="Statistiques du portail"
         >
           <div className="container-app">
@@ -208,9 +208,35 @@ export default function HomePage() {
 
 function StatItem({ value, label }: { value: string; label: string }) {
   return (
-    <div className="text-center">
-      <p className="text-2xl font-bold text-white">{value}</p>
-      <p className="text-xs text-white/70 mt-1">{label}</p>
+    <div className="flex flex-col items-center">
+      <div className="relative w-24 h-24 lg:w-32 lg:h-32 mb-4 flex items-center justify-center">
+        {/* Official stamp/dial inspired circular borders */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
+          <circle 
+            cx="50" 
+            cy="50" 
+            r="48" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="1.5" 
+            className="text-white/20" 
+          />
+          <circle 
+            cx="50" 
+            cy="50" 
+            r="40" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="1" 
+            strokeDasharray="3 4"
+            className="text-white/10" 
+          />
+        </svg>
+        <span className="text-2xl lg:text-4xl font-bold text-white relative z-10 tracking-tight">{value}</span>
+      </div>
+      <span className="text-[10px] lg:text-xs font-medium text-white/80 uppercase tracking-widest text-center max-w-[140px] leading-relaxed">
+        {label}
+      </span>
     </div>
   );
 }
