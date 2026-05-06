@@ -15,6 +15,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { MOCK_STATS } from "@/lib/mock-data";
 import WorkflowDiagram from "@/components/ui/WorkflowDiagram";
+import StatsDiagram from "@/components/ui/StatsDiagram";
 
 export default function HomePage() {
   const totalComplaints = MOCK_STATS.total.toLocaleString("fr-FR");
@@ -118,18 +119,18 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Statistics Bar */}
+        {/* Statistics Bar (Architectural Layout) */}
         <section
-          className="bg-sovereign py-12 lg:py-16"
+          className="bg-surface-sunken py-12 lg:py-16"
           aria-label="Statistiques du portail"
         >
           <div className="container-app">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-              <StatItem value={totalComplaints} label="Reclamations recues" />
-              <StatItem value={resolvedComplaints} label="Reclamations traitees" />
-              <StatItem value={`${MOCK_STATS.averageResolutionDays}j`} label="Delai moyen de traitement" />
-              <StatItem value={`${resolutionRate}%`} label="Taux de resolution" />
-            </div>
+            <StatsDiagram
+              totalComplaints={totalComplaints}
+              resolvedComplaints={resolvedComplaints}
+              averageDays={MOCK_STATS.averageResolutionDays.toString()}
+              resolutionRate={resolutionRate.toString()}
+            />
           </div>
         </section>
 
@@ -206,40 +207,7 @@ export default function HomePage() {
    PAGE-LEVEL COMPONENTS (not exported, used only here)
    ============================================================ */
 
-function StatItem({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="flex flex-col items-center">
-      <div className="relative w-24 h-24 lg:w-32 lg:h-32 mb-4 flex items-center justify-center">
-        {/* Official stamp/dial inspired circular borders */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
-          <circle 
-            cx="50" 
-            cy="50" 
-            r="48" 
-            fill="none" 
-            stroke="currentColor" 
-            strokeWidth="1.5" 
-            className="text-white/20" 
-          />
-          <circle 
-            cx="50" 
-            cy="50" 
-            r="40" 
-            fill="none" 
-            stroke="currentColor" 
-            strokeWidth="1" 
-            strokeDasharray="3 4"
-            className="text-white/10" 
-          />
-        </svg>
-        <span className="text-2xl lg:text-4xl font-bold text-white relative z-10 tracking-tight">{value}</span>
-      </div>
-      <span className="text-[10px] lg:text-xs font-medium text-white/80 uppercase tracking-widest text-center max-w-[140px] leading-relaxed">
-        {label}
-      </span>
-    </div>
-  );
-}
+
 
 
 function CategoryChip({
