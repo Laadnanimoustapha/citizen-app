@@ -121,17 +121,15 @@ export default function HomePage() {
 
         {/* Statistics Bar (Architectural Layout) */}
         <section
-          className="bg-surface-sunken py-12 lg:py-16"
+          className="bg-sovereign py-12 lg:py-16 overflow-hidden"
           aria-label="Statistiques du portail"
         >
-          <div className="container-app">
-            <StatsDiagram
-              totalComplaints={totalComplaints}
-              resolvedComplaints={resolvedComplaints}
-              averageDays={MOCK_STATS.averageResolutionDays.toString()}
-              resolutionRate={resolutionRate.toString()}
-            />
-          </div>
+          <StatsDiagram
+            totalComplaints={totalComplaints}
+            resolvedComplaints={resolvedComplaints}
+            averageDays={MOCK_STATS.averageResolutionDays.toString()}
+            resolutionRate={resolutionRate.toString()}
+          />
         </section>
 
         {/* Services Section */}
