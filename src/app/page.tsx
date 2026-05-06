@@ -68,28 +68,37 @@ export default function HomePage() {
                   usagers et en assurent le suivi.
                 </p>
 
-                {/* CTA row */}
-                <div className="flex flex-col sm:flex-row gap-3 mb-10">
+                {/* Institutional Links (No Buttons) */}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 mb-12">
                   <Link
                     href="/soumettre"
-                    className="btn btn-sovereign text-base px-8"
+                    className="group flex items-center gap-2 text-base font-medium text-sovereign hover:text-sovereign-mid transition-colors duration-[150ms]"
                     id="cta-submit"
                   >
                     <FileText className="w-5 h-5" strokeWidth={1.5} />
-                    Soumettre une reclamation
+                    <span className="underline underline-offset-4 decoration-sovereign/30 group-hover:decoration-sovereign transition-colors duration-[150ms]">
+                      Soumettre une reclamation
+                    </span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-[150ms] group-hover:translate-x-1" strokeWidth={1.5} />
                   </Link>
+
+                  <div className="hidden sm:block w-px h-6 bg-border" aria-hidden="true" />
+
                   <Link
                     href="/suivre"
-                    className="btn btn-secondary text-base px-8"
+                    className="group flex items-center gap-2 text-base font-medium text-ink hover:text-civic transition-colors duration-[150ms]"
                     id="cta-track"
                   >
                     <Search className="w-5 h-5" strokeWidth={1.5} />
-                    Suivre ma reclamation
+                    <span className="underline underline-offset-4 decoration-border group-hover:decoration-civic transition-colors duration-[150ms]">
+                      Suivre ma reclamation
+                    </span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-[150ms] group-hover:translate-x-1" strokeWidth={1.5} />
                   </Link>
                 </div>
 
                 {/* Trust indicators */}
-                <div className="flex items-center gap-6 text-xs text-muted">
+                <div className="flex items-center gap-6 text-xs font-medium text-muted uppercase tracking-[0.05em]">
                   <div className="flex items-center gap-2">
                     <Shield className="w-4 h-4 text-civic" strokeWidth={1.5} />
                     <span>Plateforme securisee</span>
