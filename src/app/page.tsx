@@ -22,6 +22,8 @@ export default function HomePage() {
     MOCK_STATS.total > 0
       ? Math.round((MOCK_STATS.resolved / MOCK_STATS.total) * 100)
       : 0;
+  const statisticsSummary =
+    MOCK_STATS.total > 0 ? `${resolutionRate}% traites` : "Donnees en cours";
 
   return (
     <>
@@ -128,100 +130,108 @@ export default function HomePage() {
         >
           <div className="container-app">
             <div className="grid grid-cols-12 gap-8 lg:gap-12">
-              <aside className="col-span-12 lg:col-span-4">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.15em] text-sovereign">
-                  Parcours citoyen
-                </p>
-                <h2
-                  id="services-heading"
-                  className="mb-4 text-xl font-semibold text-ink"
-                >
-                  Services disponibles
-                </h2>
-                <p className="max-w-md text-sm leading-relaxed text-muted">
-                  Accedez aux principaux services du portail depuis une interface
-                  claire, structuree pour le depot, le suivi et la consultation
-                  des indicateurs.
-                </p>
+              <aside className="col-span-12 lg:col-span-4 lg:border-e lg:border-border lg:pe-8 xl:pe-12">
+                <div className="max-w-md">
+                  <p className="mb-4 text-xs font-semibold uppercase tracking-[0.15em] text-sovereign">
+                    Parcours citoyen
+                  </p>
+                  <h2
+                    id="services-heading"
+                    className="mb-4 text-xl font-semibold text-ink"
+                  >
+                    Services disponibles
+                  </h2>
+                  <p className="text-sm leading-relaxed text-muted">
+                    Accedez aux principaux services du portail depuis une
+                    interface claire, structuree pour le depot, le suivi et la
+                    consultation des indicateurs.
+                  </p>
 
-                <blockquote className="mt-8 border-s-2 border-sovereign ps-4 text-sm leading-relaxed text-muted">
-                  Les services publics recoivent les observations et les
-                  reclamations des usagers et en assurent le suivi.
-                </blockquote>
+                  <div className="mt-8 border-t border-border pt-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted">
+                      Cadre institutionnel
+                    </p>
+                    <blockquote className="mt-4 border-s-2 border-sovereign ps-4 text-sm leading-relaxed text-muted">
+                      Les services publics recoivent les observations et les
+                      reclamations des usagers et en assurent le suivi.
+                    </blockquote>
+                  </div>
 
-                <dl className="mt-8 border-t border-border">
-                  <div className="flex items-center justify-between gap-4 border-b border-border py-4">
-                    <dt className="text-sm text-muted">Services actifs</dt>
-                    <dd className="text-lg font-medium text-ink">03</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-b border-border py-4">
-                    <dt className="text-sm text-muted">Reclamations recues</dt>
-                    <dd className="text-lg font-medium text-ink">{totalComplaints}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 py-4">
-                    <dt className="text-sm text-muted">Taux de resolution</dt>
-                    <dd className="text-lg font-medium text-ink">{resolutionRate}%</dd>
-                  </div>
-                </dl>
+                  <dl className="mt-8 border-y border-border">
+                    <div className="flex items-center justify-between gap-4 py-4">
+                      <dt className="text-sm text-muted">Services actifs</dt>
+                      <dd className="text-xl font-semibold text-ink">03</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-4 border-t border-border py-4">
+                      <dt className="text-sm text-muted">Reclamations recues</dt>
+                      <dd className="text-xl font-semibold text-ink">{totalComplaints}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-4 border-t border-border py-4">
+                      <dt className="text-sm text-muted">Reclamations traitees</dt>
+                      <dd className="text-xl font-semibold text-ink">{resolvedComplaints}</dd>
+                    </div>
+                  </dl>
+                </div>
               </aside>
 
               <div className="col-span-12 lg:col-span-8">
-                <div className="hidden border-b border-border pb-3 lg:grid lg:grid-cols-12 lg:gap-4">
-                  <p className="col-span-1 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
-                    N
-                  </p>
-                  <p className="col-span-4 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
-                    Service
-                  </p>
-                  <p className="col-span-4 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
-                    Description
-                  </p>
-                  <p className="col-span-2 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
-                    Condition
-                  </p>
-                  <p className="col-span-1 text-xs font-semibold uppercase tracking-[0.15em] text-muted lg:text-end">
-                    Acces
-                  </p>
-                </div>
+                <div className="border border-border bg-surface-raised">
+                  <div className="hidden border-b border-border bg-surface-sunken px-6 py-4 lg:grid lg:grid-cols-12 lg:gap-4">
+                    <p className="col-span-1 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
+                      N
+                    </p>
+                    <p className="col-span-4 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
+                      Service
+                    </p>
+                    <p className="col-span-4 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
+                      Description
+                    </p>
+                    <p className="col-span-2 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
+                      Condition
+                    </p>
+                    <p className="col-span-1 text-xs font-semibold uppercase tracking-[0.15em] text-muted lg:text-end">
+                      Acces
+                    </p>
+                  </div>
 
-                <div role="list" className="border-b border-border">
-                  <ServiceRow
-                    icon={<FileText className="w-8 h-8" strokeWidth={1.5} />}
-                    number="01"
-                    title="Soumettre une reclamation"
-                    description="Deposez votre reclamation en ligne a partir d'un formulaire structure qui accompagne chaque etape du depot."
-                    href="/soumettre"
-                    id="service-submit"
-                    label="Demarrer"
-                    metaLabel="Disponibilite"
-                    metaValue="24h/24 et 7j/7"
-                    tone="sovereign"
-                  />
-                  <ServiceRow
-                    icon={<Search className="w-8 h-8" strokeWidth={1.5} />}
-                    number="02"
-                    title="Suivre une reclamation"
-                    description="Consultez l'etat d'avancement de votre dossier a l'aide de votre numero de reference."
-                    href="/suivre"
-                    id="service-track"
-                    label="Suivi"
-                    metaLabel="Condition"
-                    metaValue="Numero de reference"
-                    tone="civic"
-                    muted
-                  />
-                  <ServiceRow
-                    icon={<BarChart3 className="w-8 h-8" strokeWidth={1.5} />}
-                    number="03"
-                    title="Statistiques"
-                    description="Visualisez les indicateurs du portail pour suivre le volume des dossiers, les delais et la resolution."
-                    href="/admin/dashboard"
-                    id="service-stats"
-                    label="Transparence"
-                    metaLabel="Indicateur"
-                    metaValue={`${resolutionRate}% traites`}
-                    tone="neutral"
-                  />
+                  <div role="list">
+                    <ServiceRow
+                      icon={<FileText className="w-8 h-8" strokeWidth={1.5} />}
+                      number="01"
+                      title="Soumettre une reclamation"
+                      description="Deposez votre reclamation en ligne a partir d'un formulaire structure qui accompagne chaque etape du depot."
+                      href="/soumettre"
+                      id="service-submit"
+                      label="Demarrer"
+                      metaLabel="Disponibilite"
+                      metaValue="24h/24 et 7j/7"
+                      tone="sovereign"
+                    />
+                    <ServiceRow
+                      icon={<Search className="w-8 h-8" strokeWidth={1.5} />}
+                      number="02"
+                      title="Suivre une reclamation"
+                      description="Consultez l'etat d'avancement de votre dossier a l'aide de votre numero de reference."
+                      href="/suivre"
+                      id="service-track"
+                      label="Suivi"
+                      metaLabel="Condition"
+                      metaValue="Numero de reference"
+                      tone="civic"
+                    />
+                    <ServiceRow
+                      icon={<BarChart3 className="w-8 h-8" strokeWidth={1.5} />}
+                      number="03"
+                      title="Statistiques"
+                      description="Visualisez les indicateurs du portail pour suivre le volume des dossiers, les delais et la resolution."
+                      href="/admin/dashboard"
+                      id="service-stats"
+                      label="Transparence"
+                      metaLabel="Lecture rapide"
+                      metaValue={statisticsSummary}
+                      tone="neutral"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -291,7 +301,6 @@ function ServiceRow({
   metaLabel,
   metaValue,
   tone = "sovereign",
-  muted = false,
 }: {
   icon: React.ReactNode;
   number: string;
@@ -303,20 +312,22 @@ function ServiceRow({
   metaLabel: string;
   metaValue: string;
   tone?: "sovereign" | "civic" | "neutral";
-  muted?: boolean;
 }) {
   const toneStyles = {
     sovereign: {
-      text: "text-sovereign",
-      border: "border-sovereign",
+      accent: "text-sovereign",
+      titleHover: "group-hover:text-sovereign",
+      action: "text-sovereign",
     },
     civic: {
-      text: "text-civic",
-      border: "border-civic",
+      accent: "text-civic",
+      titleHover: "group-hover:text-civic",
+      action: "text-civic",
     },
     neutral: {
-      text: "text-ink",
-      border: "border-border",
+      accent: "text-ink",
+      titleHover: "group-hover:text-ink",
+      action: "text-ink",
     },
   }[tone];
 
@@ -324,27 +335,28 @@ function ServiceRow({
     <Link
       href={href}
       id={id}
-      className={`group block border-t border-border transition-colors duration-[200ms] ${
-        muted ? "bg-surface-sunken" : "bg-surface-raised"
-      }`}
+      className="group block border-b border-border bg-surface-raised transition-colors duration-[150ms] hover:bg-surface-sunken"
     >
-      <article
-        className={`grid grid-cols-12 gap-4 border-s-2 px-4 py-6 sm:px-6 lg:items-start ${toneStyles.border}`}
-      >
-        <div className="col-span-12 sm:col-span-2 lg:col-span-1">
-          <p className={`text-sm font-mono font-medium ${toneStyles.text}`}>
+      <article className="grid grid-cols-12 gap-x-4 gap-y-4 px-4 py-6 sm:px-6 lg:items-center">
+        <div className="col-span-12 flex items-center gap-3 sm:col-span-2 lg:col-span-1 lg:block">
+          <p className="text-sm font-mono font-medium text-muted">
             {number}
           </p>
+          <div className="h-px flex-1 bg-border lg:hidden" aria-hidden="true" />
         </div>
 
         <div className="col-span-12 sm:col-span-10 lg:col-span-4">
           <div className="flex items-start gap-3">
-            <span className={toneStyles.text}>{icon}</span>
-            <div>
-              <h3 className="text-lg font-medium text-ink transition-colors duration-[200ms] group-hover:text-sovereign">
+            <span className={`mt-0.5 shrink-0 ${toneStyles.accent}`}>{icon}</span>
+            <div className="min-w-0">
+              <h3
+                className={`text-lg font-medium text-ink transition-colors duration-[150ms] ${toneStyles.titleHover}`}
+              >
                 {title}
               </h3>
-              <p className={`mt-2 text-xs font-semibold uppercase tracking-[0.15em] ${toneStyles.text}`}>
+              <p
+                className={`mt-2 text-xs font-semibold uppercase tracking-[0.15em] ${toneStyles.accent}`}
+              >
                 {label}
               </p>
             </div>
@@ -362,11 +374,18 @@ function ServiceRow({
           <p className="mt-2 text-sm font-medium text-ink">{metaValue}</p>
         </div>
 
-        <div className="col-span-12 sm:col-span-4 lg:col-span-1 lg:text-end">
-          <span className={`inline-flex items-center gap-2 text-sm font-medium ${toneStyles.text}`}>
-            Acceder
-            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-          </span>
+        <div className="col-span-12 sm:col-span-4 lg:col-span-1">
+          <div className="flex min-h-12 items-center lg:justify-end">
+            <span
+              className={`inline-flex items-center gap-2 text-sm font-medium ${toneStyles.action}`}
+            >
+              Acceder
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-[150ms] group-hover:translate-x-1"
+                strokeWidth={1.5}
+              />
+            </span>
+          </div>
         </div>
       </article>
     </Link>
