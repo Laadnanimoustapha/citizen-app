@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X, FileText, Search } from "lucide-react";
+import { Menu, X, Search } from "lucide-react";
 import { CITIZEN_NAV } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 

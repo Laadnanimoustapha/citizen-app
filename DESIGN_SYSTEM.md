@@ -185,6 +185,26 @@ ADMIN PANEL:
 +------+-------------------------------------------+
 ```
 
+### 3.4 Page Division & Grid System
+
+All pages must follow a strict, predictable division to maintain institutional order. 
+
+**Standard Grid:** 12-column CSS Grid.
+- **Gap:** `gap-4` (16px) or `gap-6` (24px).
+- **Forms/Readability:** Forms and long-form text must be constrained (e.g., `max-w-3xl`) to ensure readability. Never stretch text across the full 12 columns.
+
+**Layout Divisions:**
+
+1. **Dashboard / Admin Panel:**
+   - **Sidebar:** Fixed width (`w-64`), bordered on the right.
+   - **Main Content:** Occupies remaining width (`flex-1`).
+   - **Internal Grid:** Stats cards span 1/3 or 1/4 of the width. Main data tables span full width of the main content area.
+
+2. **Citizen Portal (Split Layout - 2/3 & 1/3):**
+   - For complex forms or detailed views, divide the container into a primary content area and a secondary contextual area.
+   - **Primary Column:** Form or main reading area (`col-span-12 lg:col-span-8`).
+   - **Secondary Column:** Helpful instructions, contact info, or related links (`col-span-12 lg:col-span-4`).
+
 ---
 
 ## 4. Shape and Borders
@@ -295,10 +315,17 @@ Shadow: shadow-sm (elevate on hover to shadow-md)
 
 ## 7. Iconography
 
+### 7.1 Specifications
 - **Icon library**: Lucide React
 - **Size tokens**: 16px (inline), 20px (buttons), 24px (navigation), 32px (feature cards)
 - **Stroke width**: 1.5px consistent
 - **Color**: Inherits from parent text color
+
+### 7.2 Strict Usage Rules
+- **No Background Containers:** Icons must stand alone on the page or surface. **DO NOT** place icons inside colored circles, squares, or tinted background shapes. This is a strict anti-vibe rule to maintain a clean institutional look.
+- **Purposeful Use:** Icons serve as functional signifiers, not decoration. Do not use icons redundantly.
+- **Alignment:** Icons placed next to text must be strictly vertically centered.
+- **Spacing:** Maintain a consistent `gap-2` between an icon and its adjacent text label.
 
 ---
 
