@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { Menu, X, Search } from "lucide-react";
 import { CITIZEN_NAV } from "@/lib/constants";
@@ -39,12 +40,15 @@ export default function Header() {
         {/* Logo / Brand */}
         <Link
           href="/"
-          className="flex flex-col text-ink hover:text-sovereign transition-colors duration-[150ms]"
+          className="flex items-center gap-3 text-ink hover:text-sovereign transition-colors duration-[150ms]"
         >
-          <p className="text-lg font-semibold leading-tight">Reclamations</p>
-          <p className="text-xs text-muted leading-tight">
-            Portail Citoyen
-          </p>
+          <Image src="/images/main-logo.png" alt="Logo" width={40} height={40} className="object-contain" />
+          <div className="flex flex-col">
+            <p className="text-lg font-semibold leading-tight">Reclamations</p>
+            <p className="text-xs text-muted leading-tight">
+              Portail Citoyen
+            </p>
+          </div>
         </Link>
 
         {/* Desktop navigation */}

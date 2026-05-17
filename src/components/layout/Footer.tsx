@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Phone, Mail } from "lucide-react";
 
 export default function Footer() {
@@ -11,9 +12,14 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand column */}
           <section>
-            <h3 className="text-base font-semibold text-white mb-4">
-              Portail des Reclamations
-            </h3>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="bg-white p-1 rounded-sm shadow-sm inline-flex">
+                <Image src="/images/main-logo.png" alt="Logo" width={32} height={32} className="object-contain" />
+              </div>
+              <h3 className="text-base font-semibold text-white">
+                Portail des Reclamations
+              </h3>
+            </div>
             <p className="text-sm leading-relaxed text-white/60">
               Systeme national de gestion des reclamations des citoyens.
               Conformement a l&apos;article 156 de la Constitution du Royaume du
