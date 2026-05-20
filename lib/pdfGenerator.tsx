@@ -82,8 +82,7 @@ const Header = ({ titleAr, titleFr }: { titleAr: string, titleFr: string }) => (
     <Text style={styles.headerTextAr}>{ar('المملكة المغربية')}</Text>
     <Text style={styles.headerTextFr}>Royaume du Maroc</Text>
     <Text style={styles.headerSub}>{ar('وزارة الداخلية')}</Text>
-    <Text style={styles.headerSub}>{ar('مصلحة الحالة المدنية')}</Text>
-    <Text style={styles.headerSub}>Service de l'Etat Civil</Text>
+    <Text style={styles.headerSub}>Ministère de l'Intérieur</Text>
     
     <Text style={styles.titleAr}>{ar(titleAr)}</Text>
     <Text style={styles.titleFr}>{titleFr}</Text>

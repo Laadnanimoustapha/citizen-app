@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* ============================================
    DILONA SEARCH APP - DESIGN TOKENS
    Moroccan National Civil Status Register

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "نظام تدبير الشكايات",
-  description: "نظام تدبير الشكايات - المملكة المغربية",
+  title: "E-CITIZEN - Portail National des Réclamations | البوابة الوطنية للشكايات",
+  description: "Portail officiel de gestion des réclamations du Royaume du Maroc - المنصة الرسمية الموحدة لتدبير الشكايات",
   icons: {
     icon: "/logo.ico",
   },
@@ -15,7 +15,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="fr" dir="ltr">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
       <body>{children}</body>
     </html>
   );
