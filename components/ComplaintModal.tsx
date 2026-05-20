@@ -375,7 +375,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
                     required 
                     checked={consent}
                     onChange={(e) => setConsent(e.target.checked)}
-                    className="w-4.5 h-4.5 accent-gov-primary mt-0.5 cursor-pointer"
+                    className="w-5 h-5 accent-gov-primary mt-0.5 cursor-pointer"
                   />
                   <label htmlFor="consent" className="text-xs text-gov-text-primary leading-relaxed select-none cursor-pointer">
                     <span className="font-bold block text-gov-primary mb-0.5">{t.labelDeclaration}</span>

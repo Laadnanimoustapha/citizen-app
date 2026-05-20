@@ -261,7 +261,7 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
                     {/* Milestone 1: Submitted */}
                     <div className="relative">
                       {/* Circle Indicator */}
-                      <span className={`absolute top-1 -left-[31px] rtl:-left-auto rtl:-right-[31px] w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center z-10 ${
+                      <span className={`absolute top-1 -left-[31px] rtl:-left-auto rtl:-right-[31px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
                         getStepStatus(1, complaint.status) === 'completed' || getStepStatus(1, complaint.status) === 'active'
                           ? 'bg-gov-primary border-gov-accent-gold text-white'
                           : 'bg-white border-gov-surface-border text-gov-text-secondary'
@@ -285,7 +285,7 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
                     {/* Milestone 2: Review */}
                     <div className="relative">
                       {/* Circle Indicator */}
-                      <span className={`absolute top-1 -left-[31px] rtl:-left-auto rtl:-right-[31px] w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center z-10 ${
+                      <span className={`absolute top-1 -left-[31px] rtl:-left-auto rtl:-right-[31px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
                         getStepStatus(2, complaint.status) === 'completed'
                           ? 'bg-gov-primary border-gov-accent-gold text-white'
                           : getStepStatus(2, complaint.status) === 'active'
@@ -313,7 +313,7 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
                     {/* Milestone 3: Resolved */}
                     <div className="relative">
                       {/* Circle Indicator */}
-                      <span className={`absolute top-1 -left-[31px] rtl:-left-auto rtl:-right-[31px] w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center z-10 ${
+                      <span className={`absolute top-1 -left-[31px] rtl:-left-auto rtl:-right-[31px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
                         getStepStatus(3, complaint.status) === 'completed' || getStepStatus(3, complaint.status) === 'active'
                           ? 'bg-gov-primary border-gov-accent-gold text-white'
                           : 'bg-white border-gov-surface-border text-gov-text-secondary'

@@ -32,7 +32,7 @@ export default function Services({ lang, onOpenComplaint, onOpenTrack }: Service
         </div>
 
         {/* Services Grid (4 Cards) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6.5 pt-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 pt-4">
           
           {/* Card 1: Déposer une réclamation */}
           <div className="bg-[#FAF8F2] hover:bg-[#FAF8F2]/60 border border-gov-surface-border rounded-lg p-6 flex flex-col justify-between min-h-[280px] shadow-subtle hover:shadow-panel hover:-translate-y-1.5 hover:border-gov-accent-gold/30 transition-all duration-300 relative group overflow-hidden">

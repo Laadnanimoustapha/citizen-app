@@ -115,7 +115,7 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
           <div className="hidden lg:flex items-center gap-3">
             <a 
               href="/login"
-              className="text-gov-text-secondary border border-gov-surface-border hover:bg-gov-surface-hover hover:border-gov-accent-gold/40 hover:text-gov-primary font-bold text-xs py-2.5 px-4.5 rounded-md transition-all duration-200 flex items-center gap-1.5 shadow-sm font-arabic"
+              className="text-gov-text-secondary border border-gov-surface-border hover:bg-gov-surface-hover hover:border-gov-accent-gold/40 hover:text-gov-primary font-bold text-xs py-2.5 px-5 rounded-md transition-all duration-200 flex items-center gap-1.5 shadow-sm font-arabic"
             >
               <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />

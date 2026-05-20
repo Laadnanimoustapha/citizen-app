@@ -34,7 +34,7 @@ export default function Stats({ lang }: StatsProps) {
           
           {/* Stat 1 */}
           <div className="space-y-2 flex flex-col items-center">
-            <div className="text-3xl md:text-4.5xl font-black text-gov-primary tracking-tight font-mono leading-none">
+            <div className="text-3xl md:text-4xl font-black text-gov-primary tracking-tight font-mono leading-none">
               {t.statsProcessedVal}
             </div>
             <div className="text-xs font-bold text-gov-text-secondary max-w-[150px] leading-tight font-arabic">
@@ -44,7 +44,7 @@ export default function Stats({ lang }: StatsProps) {
 
           {/* Stat 2 */}
           <div className="space-y-2 flex flex-col items-center">
-            <div className="text-3xl md:text-4.5xl font-black text-gov-accent-gold tracking-tight font-mono leading-none">
+            <div className="text-3xl md:text-4xl font-black text-gov-accent-gold tracking-tight font-mono leading-none">
               {t.statsSatisfactionVal}
             </div>
             <div className="text-xs font-bold text-gov-text-secondary max-w-[150px] leading-tight font-arabic">
@@ -54,7 +54,7 @@ export default function Stats({ lang }: StatsProps) {
 
           {/* Stat 3 */}
           <div className="space-y-2 flex flex-col items-center">
-            <div className="text-3xl md:text-4.5xl font-black text-gov-primary tracking-tight font-mono leading-none">
+            <div className="text-3xl md:text-4xl font-black text-gov-primary tracking-tight font-mono leading-none">
               {t.statsTimeVal}
             </div>
             <div className="text-xs font-bold text-gov-text-secondary max-w-[150px] leading-tight font-arabic">
@@ -64,7 +64,7 @@ export default function Stats({ lang }: StatsProps) {
 
           {/* Stat 4 */}
           <div className="space-y-2 flex flex-col items-center">
-            <div className="text-3xl md:text-4.5xl font-black text-gov-accent-gold tracking-tight font-mono leading-none">
+            <div className="text-3xl md:text-4xl font-black text-gov-accent-gold tracking-tight font-mono leading-none">
               {t.statsPartnersVal}
             </div>
             <div className="text-xs font-bold text-gov-text-secondary max-w-[150px] leading-tight font-arabic">
