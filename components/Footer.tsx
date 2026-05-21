@@ -42,9 +42,11 @@ export default function Footer({ lang, onOpenComplaint, onOpenTrack }: FooterPro
           <div className="lg:col-span-4 space-y-5">
             <div className="flex items-center gap-3">
               <div className="relative w-11 h-11 shrink-0 flex items-center justify-center bg-white/5 border border-white/10 rounded-full shadow-inner p-1">
-                <svg className="w-8 h-8 text-gov-accent-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M12 2l2.5 5.5L20 8.5l-4.5 4 1.5 6-5-3.5-5 3.5 1.5-6L3 8.5l5.5-1L12 2z" fill="#D4AF37" stroke="#FAF8F2" strokeWidth="1"/>
-                </svg>
+                <img 
+                  src="/logo.png" 
+                  alt="Official Logo" 
+                  className="w-8 h-8 object-contain"
+                />
               </div>
               <div className="flex flex-col">
                 <span className="font-black text-base md:text-lg tracking-wider font-arabic leading-none">{t.logoTitle}</span>
