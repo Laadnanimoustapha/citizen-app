@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FAF8F2"/>
+      <stop offset="0.55" stop-color="#F6F1E6"/>
+      <stop offset="1" stop-color="#EFE7D8"/>
+    </linearGradient>
+
+    <radialGradient id="glow" cx="72%" cy="28%" r="58%">
+      <stop offset="0" stop-color="#D4AF37" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#D4AF37" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#D4AF37" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="arabesque" width="220" height="220" patternUnits="userSpaceOnUse">
+      <rect width="220" height="220" fill="none"/>
+      <g opacity="0.18" stroke="#D4AF37" stroke-width="2" fill="none">
+        <path d="M110 18c26 25 52 51 77 77-25 26-51 52-77 77-26-25-52-51-77-77 25-26 51-52 77-77Z"/>
+        <path d="M110 52c15 15 30 30 45 45-15 15-30 30-45 45-15-15-30-30-45-45 15-15 30-30 45-45Z"/>
+        <circle cx="110" cy="110" r="86"/>
+        <circle cx="110" cy="110" r="58"/>
+      </g>
+      <g opacity="0.10" stroke="#0A4D3C" stroke-width="2" fill="none">
+        <path d="M22 110h176M110 22v176"/>
+        <path d="M48 48l124 124M172 48L48 172"/>
+      </g>
+      <g opacity="0.08" fill="#0A4D3C">
+        <circle cx="110" cy="110" r="4"/>
+        <circle cx="110" cy="52" r="3"/>
+        <circle cx="110" cy="168" r="3"/>
+        <circle cx="52" cy="110" r="3"/>
+        <circle cx="168" cy="110" r="3"/>
+      </g>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#base)"/>
+  <rect width="1920" height="1080" fill="url(#glow)"/>
+  <rect width="1920" height="1080" fill="url(#arabesque)"/>
+
+  <g opacity="0.14">
+    <path d="M-40 920 C 260 820, 520 980, 820 900 S 1380 820, 1960 930 L 1960 1160 L -40 1160 Z" fill="#0A4D3C"/>
+  </g>
+  <g opacity="0.10">
+    <path d="M-40 980 C 300 900, 640 1040, 980 980 S 1560 880, 1960 1000 L 1960 1160 L -40 1160 Z" fill="#D4AF37"/>
+  </g>
+</svg>
