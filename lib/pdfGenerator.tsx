@@ -18,55 +18,6 @@ try {
   console.warn("Could not register fonts. Ensure public/fonts/Amiri-Regular.ttf exists.", e);
 }
 
-const styles = StyleSheet.create({
-  page: {
-    flexDirection: 'column',
-    backgroundColor: '#FFFFFF',
-    padding: 30,
-    fontFamily: 'Amiri',
-  },
-  header: {
-    textAlign: 'center',
-    marginBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#d2b48c',
-    paddingBottom: 10,
-  },
-  headerTextAr: { fontSize: 16, fontWeight: 'bold', marginBottom: 2 },
-  headerTextFr: { fontSize: 11, marginBottom: 2 },
-  headerSub: { fontSize: 10, marginBottom: 2 },
-  titleAr: { fontSize: 18, fontWeight: 'bold', marginBottom: 5, marginTop: 10 },
-  titleFr: { fontSize: 12, marginBottom: 10 },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    backgroundColor: '#f5f0e6',
-    padding: 5,
-    marginBottom: 10,
-    textAlign: 'right',
-  },
-  row: {
-    flexDirection: 'row-reverse',
-    marginBottom: 8,
-  },
-  labelContainer: {
-    width: 200,
-  },
-  labelAr: { fontSize: 12, fontWeight: 'bold', textAlign: 'right' },
-  labelFr: { fontSize: 9, color: '#666666', textAlign: 'right', marginTop: 1 },
-  value: { fontSize: 12, textAlign: 'right', flex: 1, marginRight: 10 },
-  stamp: {
-    marginTop: 40,
-    borderTopWidth: 1,
-    borderTopColor: '#d2b48c',
-    paddingTop: 10,
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-  },
-  stampText: { fontSize: 10, textAlign: 'center' },
-  stampFr: { fontSize: 9, color: '#666666', textAlign: 'center', marginTop: 2 }
-});
-
 // Helper for Arabic text -- reshape characters for proper PDF rendering
 const ar = (text: string | null | undefined) => {
   if (!text) return "---";
@@ -77,61 +28,454 @@ const ar = (text: string | null | undefined) => {
   }
 };
 
-const Header = ({ titleAr, titleFr }: { titleAr: string, titleFr: string }) => (
-  <View style={styles.header}>
-    <Text style={styles.headerTextAr}>{ar('المملكة المغربية')}</Text>
-    <Text style={styles.headerTextFr}>Royaume du Maroc</Text>
-    <Text style={styles.headerSub}>{ar('وزارة الداخلية')}</Text>
-    <Text style={styles.headerSub}>Ministère de l'Intérieur</Text>
-    
-    <Text style={styles.titleAr}>{ar(titleAr)}</Text>
-    <Text style={styles.titleFr}>{titleFr}</Text>
+const BORDER_COLOR = '#333333';
+const LIGHT_GRAY = '#f5f5f5';
+const SECTION_BG = '#e8e8e8';
+
+const s = StyleSheet.create({
+  page: {
+    flexDirection: 'column',
+    backgroundColor: '#FFFFFF',
+    padding: 30,
+    paddingBottom: 40,
+    fontFamily: 'Amiri',
+    fontSize: 10,
+    color: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+  },
+
+  // -- Document Header --
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 14,
+    paddingBottom: 10,
+    borderBottomWidth: 1.5,
+    borderBottomColor: BORDER_COLOR,
+  },
+  headerLeft: {
+    width: '40%',
+    textAlign: 'left',
+  },
+  headerRight: {
+    width: '40%',
+    textAlign: 'right',
+  },
+  headerCenter: {
+    width: '20%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTextMain: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    marginBottom: 1,
+  },
+  headerTextSub: {
+    fontSize: 9,
+    marginBottom: 1,
+  },
+
+  // -- Document Title --
+  titleBlock: {
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  titleFr: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 3,
+  },
+  titleAr: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  titleDivider: {
+    fontSize: 10,
+    color: '#888888',
+    marginBottom: 8,
+  },
+
+  // -- Reference Box (top-right corner style) --
+  refBox: {
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    padding: 6,
+    marginBottom: 10,
+    alignSelf: 'flex-end',
+    minWidth: 200,
+  },
+  refBoxTitle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  refBoxTitleFr: {
+    fontSize: 8,
+    fontWeight: 'bold',
+  },
+  refBoxTitleAr: {
+    fontSize: 8,
+    fontWeight: 'bold',
+  },
+  refBoxValue: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    paddingTop: 3,
+    paddingBottom: 3,
+    backgroundColor: LIGHT_GRAY,
+    letterSpacing: 1,
+  },
+
+  // -- Attestation Paragraph --
+  attestBlock: {
+    marginBottom: 14,
+    paddingHorizontal: 4,
+  },
+  attestText: {
+    fontSize: 9,
+    lineHeight: 1.5,
+    marginBottom: 3,
+  },
+
+  // -- Section Headers --
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: SECTION_BG,
+    borderTopWidth: 1,
+    borderTopColor: BORDER_COLOR,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER_COLOR,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    marginBottom: 0,
+    marginTop: 8,
+  },
+  sectionHeaderFr: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    textAlign: 'left',
+    width: '50%',
+  },
+  sectionHeaderAr: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    textAlign: 'right',
+    width: '50%',
+  },
+
+  // -- Data Rows --
+  dataRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#cccccc',
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    minHeight: 22,
+    alignItems: 'center',
+  },
+  dataRowAlt: {
+    backgroundColor: LIGHT_GRAY,
+  },
+  dataLabelFr: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    width: '25%',
+    textAlign: 'left',
+  },
+  dataColon: {
+    fontSize: 9,
+    width: '3%',
+    textAlign: 'center',
+  },
+  dataValue: {
+    fontSize: 9,
+    width: '44%',
+    textAlign: 'left',
+    paddingLeft: 4,
+  },
+  dataLabelAr: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    width: '28%',
+    textAlign: 'right',
+  },
+
+  // -- Info Box --
+  infoBox: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: '#999999',
+    borderRadius: 3,
+    padding: 8,
+    marginTop: 14,
+    marginBottom: 14,
+    backgroundColor: LIGHT_GRAY,
+    alignItems: 'flex-start',
+  },
+  infoIcon: {
+    width: 20,
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#555555',
+    marginRight: 6,
+  },
+  infoTexts: {
+    flex: 1,
+  },
+  infoTextFr: {
+    fontSize: 7.5,
+    lineHeight: 1.4,
+    marginBottom: 2,
+  },
+  infoTextAr: {
+    fontSize: 7.5,
+    lineHeight: 1.4,
+    textAlign: 'right',
+  },
+
+  // -- Footer Area --
+  footerArea: {
+    marginTop: 'auto',
+  },
+  footerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    borderTopWidth: 1.5,
+    borderTopColor: BORDER_COLOR,
+    paddingTop: 10,
+    marginBottom: 10,
+  },
+  footerDateBlock: {
+    width: '30%',
+  },
+  footerDateLabel: {
+    fontSize: 8,
+    fontWeight: 'bold',
+    marginBottom: 1,
+  },
+  footerDateValue: {
+    fontSize: 8,
+  },
+  footerStampBlock: {
+    width: '30%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerStampTextAr: {
+    fontSize: 7,
+    textAlign: 'center',
+  },
+  footerStampTextFr: {
+    fontSize: 7,
+    textAlign: 'center',
+    color: '#666666',
+  },
+  footerSigBlock: {
+    width: '30%',
+    alignItems: 'center',
+  },
+  footerSigTitle: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 1,
+  },
+  footerSigTitleAr: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  footerSigName: {
+    fontSize: 8,
+    textAlign: 'center',
+    marginBottom: 1,
+  },
+  footerSigNameAr: {
+    fontSize: 8,
+    textAlign: 'center',
+  },
+  footerDisclaimer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: 0.5,
+    borderTopColor: '#cccccc',
+    paddingTop: 5,
+  },
+  disclaimerFr: {
+    fontSize: 6,
+    color: '#888888',
+    width: '48%',
+    textAlign: 'left',
+    lineHeight: 1.4,
+  },
+  disclaimerAr: {
+    fontSize: 6,
+    color: '#888888',
+    width: '48%',
+    textAlign: 'right',
+    lineHeight: 1.4,
+  },
+});
+
+// Bilingual data row component matching the reference document layout
+const DataRow = ({
+  labelFr,
+  value,
+  labelAr,
+  alt = false,
+}: {
+  labelFr: string;
+  value: string;
+  labelAr: string;
+  alt?: boolean;
+}) => (
+  <View style={[s.dataRow, alt ? s.dataRowAlt : {}]}>
+    <Text style={s.dataLabelFr}>{labelFr}</Text>
+    <Text style={s.dataColon}>:</Text>
+    <Text style={s.dataValue}>{value || '---'}</Text>
+    <Text style={s.dataLabelAr}>{ar(labelAr)}</Text>
   </View>
 );
-
-const FieldRow = ({ labelAr, labelFr, value }: { labelAr: string, labelFr?: string, value: string }) => (
-  <View style={styles.row}>
-    <View style={styles.labelContainer}>
-      <Text style={styles.labelAr}>{ar(labelAr)}</Text>
-      {labelFr && <Text style={styles.labelFr}>{labelFr}</Text>}
-    </View>
-    <Text style={styles.value}>{ar(value)}</Text>
-  </View>
-);
-
 
 export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
+  const now = new Date();
+  const dateStr = now.toISOString().split('T')[0];
+  const timeStr = now.toTimeString().split(' ')[0];
+  const fullDateStr = `${dateStr} ${timeStr}`;
+
   const doc = (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <Header titleAr="وصل إيداع شكاية إلكترونية" titleFr="Récépissé de Dépôt de Plainte en Ligne" />
-        
-        <Text style={styles.sectionTitle}>{ar('معلومات المشتكي')}</Text>
-        <FieldRow labelAr="الاسم الكامل" labelFr="Nom Complet" value={data.fullName} />
-        <FieldRow labelAr="رقم البطاقة الوطنية" labelFr="N° CIN" value={data.cin} />
-        <FieldRow labelAr="الهاتف" labelFr="Téléphone" value={data.phone} />
-        <FieldRow labelAr="البريد الإلكتروني" labelFr="E-mail" value={data.email} />
+      <Page size="A4" style={s.page}>
 
-        <Text style={styles.sectionTitle}>{ar('تفاصيل الشكاية')}</Text>
-        <FieldRow labelAr="رقم المرجع" labelFr="Référence" value={data.referenceNumber} />
-        <FieldRow labelAr="نوع الشكاية" labelFr="Type de Plainte" value={data.compType} />
-        <FieldRow labelAr="القطاع المعني" labelFr="Ministère Concerné" value={data.ministry} />
-        <FieldRow labelAr="موضوع الشكاية" labelFr="Description" value={data.description} />
-
-        <View style={styles.stamp}>
-          <View style={{ width: 180 }}>
-            <Text style={styles.stampText}>{ar('البوابة الوطنية للشكايات - المندوبية')}</Text>
-            <Text style={styles.stampFr}>Portail National des Plaintes</Text>
+        {/* ===== HEADER: Kingdom of Morocco ===== */}
+        <View style={s.headerRow}>
+          <View style={s.headerLeft}>
+            <Text style={s.headerTextMain}>Royaume du Maroc</Text>
+            <Text style={s.headerTextSub}>{"Ministère de l'Intérieur"}</Text>
+            <Text style={s.headerTextSub}>{"Secrétariat Général"}</Text>
           </View>
-          <View style={{ width: 180 }}>
-            <Text style={styles.stampText}>{ar(`تاريخ الإيداع: ${new Date().toISOString().split('T')[0]}`)}</Text>
-            <Text style={styles.stampFr}>Date de dépôt</Text>
+          <View style={s.headerCenter}>
+            {/* Coat of arms placeholder represented by a decorative symbol */}
+            <Text style={{ fontSize: 28, textAlign: 'center', color: '#333' }}>*</Text>
+          </View>
+          <View style={s.headerRight}>
+            <Text style={s.headerTextMain}>{ar('المملكة المغربية')}</Text>
+            <Text style={s.headerTextSub}>{ar('وزارة الداخلية')}</Text>
+            <Text style={s.headerTextSub}>{ar('الكتابة العامة')}</Text>
           </View>
         </View>
+
+        {/* ===== TITLE ===== */}
+        <View style={s.titleBlock}>
+          <Text style={s.titleFr}>{"Récépissé de Dépôt de Plainte en Ligne"}</Text>
+          <Text style={s.titleAr}>{ar('وصل إيداع شكاية إلكترونية')}</Text>
+          <Text style={s.titleDivider}>{"---"}</Text>
+        </View>
+
+        {/* ===== REFERENCE NUMBER BOX ===== */}
+        <View style={s.refBox}>
+          <View style={s.refBoxTitle}>
+            <Text style={s.refBoxTitleFr}>{"Numéro de Référence"}</Text>
+            <Text style={s.refBoxTitleAr}>{ar('رقم المرجع')}</Text>
+          </View>
+          <Text style={s.refBoxValue}>{data.referenceNumber || '---'}</Text>
+        </View>
+
+        {/* ===== ATTESTATION TEXT ===== */}
+        <View style={s.attestBlock}>
+          <Text style={s.attestText}>
+            {"Le présent récépissé atteste que votre plainte a été déposée avec succès sur la plateforme électronique."}
+          </Text>
+          <Text style={[s.attestText, { textAlign: 'right' }]}>
+            {ar('يشهد هذا الوصل بأن الشكاية الخاصة بكم قد تم إيداعها بنجاح على المنصة الإلكترونية.')}
+          </Text>
+        </View>
+
+        {/* ===== SECTION 1: CITIZEN INFORMATION ===== */}
+        <View style={s.sectionHeader}>
+          <Text style={s.sectionHeaderFr}>{"1. INFORMATIONS DU CITOYEN"}</Text>
+          <Text style={s.sectionHeaderAr}>{ar('1. معلومات المواطن')}</Text>
+        </View>
+        <DataRow labelFr="Nom Complet" value={data.fullName} labelAr="الاسم الكامل" />
+        <DataRow labelFr="CIN / Carte Nationale" value={data.cin} labelAr="رقم البطاقة الوطنية" alt />
+        <DataRow labelFr="Téléphone" value={data.phone} labelAr="رقم الهاتف" />
+        <DataRow labelFr="Email" value={data.email} labelAr="البريد الإلكتروني" alt />
+
+        {/* ===== SECTION 2: COMPLAINT DETAILS ===== */}
+        <View style={s.sectionHeader}>
+          <Text style={s.sectionHeaderFr}>{"2. DÉTAILS DE LA PLAINTE"}</Text>
+          <Text style={s.sectionHeaderAr}>{ar('2. تفاصيل الشكاية')}</Text>
+        </View>
+        <DataRow labelFr="Sujet de la Plainte" value={data.compType} labelAr="موضوع الشكاية" />
+        <DataRow labelFr="Catégorie" value={data.ministry} labelAr="الفئة" alt />
+        <DataRow labelFr="Description" value={data.description} labelAr="وصف الشكاية" />
+        <DataRow labelFr="Date de Dépôt" value={fullDateStr} labelAr="تاريخ الإيداع" alt />
+        <DataRow labelFr="Identifiant de Suivi" value={data.referenceNumber} labelAr="رقم التتبع" />
+        <DataRow labelFr="Statut de la Plainte" value="Reçue" labelAr="حالة الشكاية" alt />
+
+        {/* ===== INFO BOX ===== */}
+        <View style={s.infoBox}>
+          <Text style={s.infoIcon}>{"(i)"}</Text>
+          <View style={s.infoTexts}>
+            <Text style={s.infoTextFr}>
+              {"Vous pouvez utiliser votre numéro de référence pour suivre l'état d'avancement de votre plainte."}
+            </Text>
+            <Text style={s.infoTextAr}>
+              {ar('يمكنكم استخدام رقم المرجع لتتبع حالة الشكاية.')}
+            </Text>
+          </View>
+        </View>
+
+        {/* ===== FOOTER AREA ===== */}
+        <View style={s.footerArea}>
+          <View style={s.footerTop}>
+            {/* Left: Date of issuance */}
+            <View style={s.footerDateBlock}>
+              <Text style={s.footerDateLabel}>{"Date d'émission :"}</Text>
+              <Text style={s.footerDateValue}>{dateStr}</Text>
+              <Text style={[s.footerDateLabel, { marginTop: 2 }]}>{ar('تاريخ الإصدار :')}</Text>
+            </View>
+
+            {/* Center: Official Stamp area */}
+            <View style={s.footerStampBlock}>
+              <Text style={s.footerStampTextAr}>{ar('المملكة المغربية')}</Text>
+              <Text style={s.footerStampTextAr}>{ar('وزارة الداخلية')}</Text>
+              <Text style={s.footerStampTextFr}>{"Ministère de l'Intérieur"}</Text>
+            </View>
+
+            {/* Right: Electronic Signature */}
+            <View style={s.footerSigBlock}>
+              <Text style={s.footerSigTitle}>{"Signature Électronique"}</Text>
+              <Text style={s.footerSigTitleAr}>{ar('توقيع إلكتروني')}</Text>
+              <Text style={s.footerSigName}>{"Le Secrétaire Général"}</Text>
+              <Text style={s.footerSigNameAr}>{ar('الكاتب العام')}</Text>
+            </View>
+          </View>
+
+          {/* Disclaimer */}
+          <View style={s.footerDisclaimer}>
+            <Text style={s.disclaimerFr}>
+              {"Ce document est généré électroniquement et ne nécessite pas de signature manuscrite.\nPour vérification, veuillez consulter la plateforme officielle."}
+            </Text>
+            <Text style={s.disclaimerAr}>
+              {ar('تم إصدار هذا الوصل إلكترونيا ولا يتطلب توقيعا يدويا.')}
+              {'\n'}
+              {ar('للتحقق، يرجى زيارة المنصة الرسمية.')}
+            </Text>
+          </View>
+        </View>
+
       </Page>
     </Document>
   );
 
   return renderToBuffer(doc);
 }
-
