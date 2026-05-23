@@ -33,7 +33,7 @@ annotated-types==0.6.0
 typing-extensions==4.11.0
 starlette==0.36.3
 click==8.1.7
-websockets==11.0.3
+websockets==10.4
 python-dateutil==2.9.0.post0
 deprecation==2.1.0
 packaging==24.0
