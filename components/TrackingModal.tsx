@@ -45,56 +45,45 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
   const t = translations[lang];
   const isRtl = lang === 'ar';
 
-  const handleSearch = (reference: string) => {
+  const handleSearch = async (reference: string) => {
     if (!reference.trim()) return;
 
     setLoading(true);
     setSearched(true);
 
-    setTimeout(() => {
-      // 1. Search in localStorage
-      const stored = localStorage.getItem('citizen_complaints');
-      const list: ComplaintRecord[] = stored ? JSON.parse(stored) : [];
-      const found = list.find((c) => c.ref.toUpperCase() === reference.toUpperCase().trim());
-
-      if (found) {
-        setComplaint(found);
-      } else {
-        // 2. Fallbacks for demonstration
-        const refUpper = reference.toUpperCase().trim();
-        if (refUpper === 'CIT-2026-1944') {
-          setComplaint({
-            ref: 'CIT-2026-1944',
-            fullName: isRtl ? 'أنس التازي' : 'Anas Tazi',
-            cin: 'CD998811',
-            phone: '0661223344',
-            email: 'anas.tazi@mail.com',
-            compType: isRtl ? 'تأخر إداري' : 'Retard Administratif',
-            ministry: t.optMinistry1,
-            description: isRtl ? 'تأخر في تسليم شهادة رخصة البناء لأكثر من شهرين.' : 'Retard dans la délivrance du permis d\'habiter depuis plus de 2 mois.',
-            date: '10/05/2026',
-            status: 'resolved',
-          });
-        } else if (refUpper === 'CIT-2026-8800') {
-          setComplaint({
-            ref: 'CIT-2026-8800',
-            fullName: isRtl ? 'فاطمة الزهراء العلوي' : 'Fatima Zahra Alaoui',
-            cin: 'AE554433',
-            phone: '0665778899',
-            email: 'f.alaoui@mail.com',
-            compType: isRtl ? 'جودة الخدمة' : 'Qualité de Service',
-            ministry: t.optMinistry2,
-            description: isRtl ? 'انتظار طويل جداً في مصلحة المستعجلات بمستشفى ابن سينا بالرباط.' : 'Temps d\'attente excessif aux urgences de l\'hôpital Ibn Sina.',
-            date: '18/05/2026',
-            status: 'review',
-          });
-        } else {
-          setComplaint(null);
-        }
+    try {
+      const response = await fetch(`/api/complaints/track/${reference.toUpperCase().trim()}`);
+      if (!response.ok) {
+        setComplaint(null);
+        setLoading(false);
+        return;
       }
+
+      const result = await response.json();
+      if (result.success && result.data) {
+        setComplaint({
+          ref: result.data.reference_number,
+          fullName: result.data.full_name,
+          cin: '', // CIN not returned publicly for security
+          phone: '',
+          email: '',
+          compType: result.data.complaint_type,
+          ministry: result.data.ministry,
+          description: result.data.description,
+          date: new Date(result.data.created_at).toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR'),
+          status: result.data.status,
+        });
+      } else {
+        setComplaint(null);
+      }
+    } catch (error) {
+      console.error("Tracking search error:", error);
+      setComplaint(null);
+    } finally {
       setLoading(false);
-    }, 800);
+    }
   };
+
 
   const onFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();

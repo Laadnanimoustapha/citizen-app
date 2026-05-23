@@ -11,25 +11,45 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (username && password) {
       setLoading(true);
       setError(false);
 
-      // Mock login delay matching the HTML prototype
-      setTimeout(() => {
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email: username, password })
+        });
+
+        if (!response.ok) {
+          throw new Error("Identifiants incorrects");
+        }
+
+        const result = await response.json();
+        
+        if (result.success) {
+          sessionStorage.setItem("dilona_user_role", result.role === 'admin' ? 'مدير' : 'ضابط');
+          sessionStorage.setItem("dilona_logged_in", "true");
+          router.push("/"); // Redirect to dashboard
+        } else {
+          throw new Error("Authentification échouée");
+        }
+      } catch (err) {
+        console.error("Login error:", err);
+        setError(true);
+      } finally {
         setLoading(false);
-        // Simple role assignment based on username prefix
-        const role = username.toLowerCase().includes("officer") ? "ضابط" : "مدير";
-        sessionStorage.setItem("dilona_user_role", role);
-        sessionStorage.setItem("dilona_logged_in", "true");
-        router.push("/"); // Redirect to dashboard
-      }, 1500);
+      }
     } else {
       setError(true);
     }
   };
+
 
   return (
     <div className="login-page-wrapper">

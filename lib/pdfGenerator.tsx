@@ -183,3 +183,39 @@ export async function generateDeathPDFBuffer(data: any): Promise<Buffer> {
 
   return renderToBuffer(doc);
 }
+
+export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
+  const doc = (
+    <Document>
+      <Page size="A4" style={styles.page}>
+        <Header titleAr="وصل إيداع شكاية إلكترونية" titleFr="Récépissé de Dépôt de Plainte en Ligne" />
+        
+        <Text style={styles.sectionTitle}>{ar('معلومات المشتكي')}</Text>
+        <FieldRow labelAr="الاسم الكامل" labelFr="Nom Complet" value={data.fullName} />
+        <FieldRow labelAr="رقم البطاقة الوطنية" labelFr="N° CIN" value={data.cin} />
+        <FieldRow labelAr="الهاتف" labelFr="Téléphone" value={data.phone} />
+        <FieldRow labelAr="البريد الإلكتروني" labelFr="E-mail" value={data.email} />
+
+        <Text style={styles.sectionTitle}>{ar('تفاصيل الشكاية')}</Text>
+        <FieldRow labelAr="رقم المرجع" labelFr="Référence" value={data.referenceNumber} />
+        <FieldRow labelAr="نوع الشكاية" labelFr="Type de Plainte" value={data.compType} />
+        <FieldRow labelAr="القطاع المعني" labelFr="Ministère Concerné" value={data.ministry} />
+        <FieldRow labelAr="موضوع الشكاية" labelFr="Description" value={data.description} />
+
+        <View style={styles.stamp}>
+          <View style={{ width: 180 }}>
+            <Text style={styles.stampText}>{ar('البوابة الوطنية للشكايات - المندوبية')}</Text>
+            <Text style={styles.stampFr}>Portail National des Plaintes</Text>
+          </View>
+          <View style={{ width: 180 }}>
+            <Text style={styles.stampText}>{ar(`تاريخ الإيداع: ${new Date().toISOString().split('T')[0]}`)}</Text>
+            <Text style={styles.stampFr}>Date de dépôt</Text>
+          </View>
+        </View>
+      </Page>
+    </Document>
+  );
+
+  return renderToBuffer(doc);
+}
+

@@ -52,42 +52,70 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const convertToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (error) => reject(error);
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!consent) return;
 
     setSubmitting(true);
 
-    setTimeout(() => {
-      const randomId = Math.floor(1000 + Math.random() * 9000).toString();
-      const generatedRef = `CIT-2026-${randomId}`;
-      setRefNumber(generatedRef);
+    try {
+      // 1. Convert files to base64
+      const filePromises = files.map(async (f) => {
+        const b64 = await convertToBase64(f);
+        return {
+          name: f.name,
+          base64: b64
+        };
+      });
+      const base64Files = await Promise.all(filePromises);
 
-      // Create new mock complaint entry
-      const newComplaint = {
-        ref: generatedRef,
-        fullName,
-        cin,
-        phone,
-        email,
-        compType,
-        ministry,
-        description,
-        date: new Date().toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR'),
-        status: 'submitted', // submitted -> review -> resolved
-        attachmentsCount: files.length,
-      };
+      // 2. Send plainte submission request to Next.js proxy route
+      const response = await fetch("/api/complaints/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          fullName,
+          cin,
+          phone,
+          email,
+          compType,
+          ministry,
+          description,
+          files: base64Files
+        })
+      });
 
-      // Save to localStorage
-      const existing = localStorage.getItem('citizen_complaints');
-      const list = existing ? JSON.parse(existing) : [];
-      list.push(newComplaint);
-      localStorage.setItem('citizen_complaints', JSON.stringify(list));
+      if (!response.ok) {
+        throw new Error("Le serveur a retourné une erreur de validation");
+      }
 
+      const result = await response.json();
+      
+      if (result.success) {
+        setRefNumber(result.reference_number);
+        setSubmitting(false);
+        setStep(4); // Progress to Success screen only on confirmation from HF
+      } else {
+        throw new Error(result.error || "Une erreur est survenue");
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert(lang === 'ar' ? "حدث خطأ أثناء إرسال الشكاية. يرجى المحاولة مرة أخرى." : "Une erreur est survenue lors de la soumission de la plainte. Veuillez réessayer.");
       setSubmitting(false);
-      setStep(4); // Success screen
-    }, 1200);
+    }
   };
+
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(refNumber);
