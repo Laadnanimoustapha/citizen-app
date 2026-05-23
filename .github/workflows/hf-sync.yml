@@ -45,7 +45,7 @@ jobs:
           # Copy everything from the GitHub backend/ folder into the HF Space root
           cp -R ../backend/* .
           # Also copy hidden files if they exist (like .env.example)
-          cp -R ../backend/.[!.]* . || true
+          cp -R ../backend/.[!.]* . 2>/dev/null || true
           
           echo "Committing and pushing changes..."
           git add .
