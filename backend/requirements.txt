@@ -1,4 +1,4 @@
-# Core application dependencies
+# Core
 fastapi==0.110.0
 uvicorn==0.28.0
 python-dotenv==1.0.1
@@ -8,27 +8,27 @@ python-multipart==0.0.9
 bcrypt==4.1.2
 mysql-connector-python==8.3.0
 
-# Supabase + pinned transitive deps to prevent pip backtracking
+# Supabase — 2.4.0 requires httpx>=0.24,<0.26
 supabase==2.4.0
-gotrue==2.5.0
-postgrest==0.16.11
-realtime==1.0.6
-storage3==0.7.7
-supafunc==0.3.3
+gotrue==1.3.0
+postgrest==0.13.2
+realtime==1.0.0
+storage3==0.5.4
+supafunc==0.3.1
 
-# HTTP stack — pinned to a single compatible set
-httpx==0.27.2
-httpcore==1.0.9
+# HTTP stack matching httpx<0.26
+httpx==0.25.2
+httpcore==0.18.0
 h11==0.14.0
-anyio==4.3.0
+anyio==3.7.1
 sniffio==1.3.1
 certifi==2024.2.2
 idna==3.6
 
-# Auth / JWT
+# Auth
 pyjwt==2.8.0
 
-# Misc pinned transitive deps
+# Transitive
 annotated-types==0.6.0
 typing-extensions==4.11.0
 starlette==0.36.3
@@ -37,5 +37,6 @@ websockets==11.0.3
 python-dateutil==2.9.0.post0
 deprecation==2.1.0
 packaging==24.0
-strenum==0.4.15
 exceptiongroup==1.2.1
+strenum==0.4.15
+six==1.16.0
