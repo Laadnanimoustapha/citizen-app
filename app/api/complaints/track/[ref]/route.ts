@@ -6,7 +6,7 @@ export async function GET(
 ) {
   try {
     const { ref } = params;
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:7860";
+    const backendUrl = process.env.HF_BACKEND_URL || "http://localhost:7860";
     const trackUrl = `${backendUrl}/complaints/track/${ref}`;
 
     const response = await fetch(trackUrl, {
