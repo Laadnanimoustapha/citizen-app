@@ -1,0 +1,39 @@
+name: Sync Backend to Hugging Face Space
+
+on:
+  push:
+    branches: [main, master]
+    # Only trigger when files in the backend folder change
+    paths:
+      - 'backend/**'
+  # Allow manual trigger from GitHub Actions UI
+  workflow_dispatch:
+
+jobs:
+  sync-to-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Required for git subtree to work
+
+      - name: Push backend directory to Hugging Face
+        env:
+          # You must add HF_TOKEN as a Repository Secret in GitHub
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          # Replace these with your actual Hugging Face details
+          HF_USERNAME: "dfifa" 
+          HF_SPACE_NAME: "stage-backend"
+        run: |
+          # Configure Git
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          
+          # Create a temporary branch that contains ONLY the contents of the 'backend' folder
+          echo "Splitting backend directory into a new branch..."
+          git subtree split --prefix backend -b hf-deploy
+          
+          # Force push this new branch to the main branch of your Hugging Face Space
+          echo "Pushing to Hugging Face Space..."
+          git push -f "https://${HF_USERNAME}:${HF_TOKEN}@huggingface.co/spaces/${HF_USERNAME}/${HF_SPACE_NAME}" hf-deploy:main
