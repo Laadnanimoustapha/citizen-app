@@ -6,6 +6,7 @@ on:
     # Only trigger when files in the backend folder change
     paths:
       - 'backend/**'
+      - '.github/workflows/hf-sync.yml'
   # Allow manual trigger from GitHub Actions UI
   workflow_dispatch:
 
