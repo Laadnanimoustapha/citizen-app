@@ -107,7 +107,7 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
             <a href="/#services" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.services}</a>
             <button onClick={onOpenTrack} className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.trackComplaint}</button>
             <a href="/faq" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
-            <a href="#" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.about}</a>
+            <a href="/guide" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
             <a href="#" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.contact}</a>
           </div>
 
@@ -164,7 +164,7 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
               {t.trackComplaint}
             </button>
             <a href="/faq" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
-            <a href="#" className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{t.about}</a>
+            <a href="/guide" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
             <a href="#" className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{t.contact}</a>
             <button 
               onClick={toggleLanguage}
