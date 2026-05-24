@@ -5,6 +5,7 @@ import Header from '../components/Header';
 import Hero from '../components/Hero';
 import Services from '../components/Services';
 import Stats from '../components/Stats';
+import FAQ from '../components/FAQ';
 import Footer from '../components/Footer';
 import ComplaintModal from '../components/ComplaintModal';
 import TrackingModal from '../components/TrackingModal';
@@ -86,6 +87,9 @@ export default function Home() {
 
         {/* Dynamic platform operational numbers */}
         <Stats lang={lang} />
+
+        {/* Frequently Asked Questions */}
+        <FAQ lang={lang} />
       </main>
 
       {/* Royal Moroccan governmental footer layout */}
