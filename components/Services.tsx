@@ -115,15 +115,15 @@ export default function Services({ lang, onOpenComplaint, onOpenTrack }: Service
               </div>
             </div>
 
-            <button 
-              onClick={onOpenTrack} // Redirect to track for sample resolutions
+            <a 
+              href="/faq"
               className="mt-6 text-xs font-bold text-gov-primary group-hover:text-gov-primary-hover flex items-center gap-1.5 transition-colors font-arabic"
             >
               <span>{t.srvRespBtn}</span>
               <svg className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
-            </button>
+            </a>
           </div>
 
           {/* Card 4: Services publics */}
