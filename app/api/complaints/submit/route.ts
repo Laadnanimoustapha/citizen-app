@@ -61,6 +61,9 @@ export async function POST(request: Request) {
     }
 
     const result = await response.json();
+    if (result.success) {
+      result.pdfBase64 = pdfBase64;
+    }
     return NextResponse.json(result);
   } catch (error: any) {
     console.error("Next.js submit handler failed:", error);

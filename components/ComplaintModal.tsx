@@ -23,6 +23,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
   const [refNumber, setRefNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [pdfBase64, setPdfBase64] = useState('');
 
   if (!isOpen) return null;
 
@@ -104,6 +105,9 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
       
       if (result.success) {
         setRefNumber(result.reference_number);
+        if (result.pdfBase64) {
+          setPdfBase64(result.pdfBase64);
+        }
         setSubmitting(false);
         setStep(4); // Progress to Success screen only on confirmation from HF
       } else {
@@ -123,6 +127,16 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
     setTimeout(() => setCopySuccess(false), 2000);
   };
 
+  const handleDownloadPdf = () => {
+    if (!pdfBase64) return;
+    const link = document.createElement('a');
+    link.href = `data:application/pdf;base64,${pdfBase64}`;
+    link.download = `Reçu_${refNumber}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const resetForm = () => {
     setStep(1);
     setFullName('');
@@ -135,6 +149,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
     setFiles([]);
     setConsent(false);
     setRefNumber('');
+    setPdfBase64('');
     onClose();
   };
 
@@ -482,12 +497,25 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
                 </button>
               </div>
 
-              <button 
-                onClick={resetForm}
-                className="bg-gov-primary hover:bg-gov-primary-hover text-gov-text-inverse px-6 py-2.5 rounded-md text-sm font-semibold transition-colors duration-200 w-full max-w-xs shadow-md mt-4"
-              >
-                {t.compSuccessFinish}
-              </button>
+              <div className="flex flex-col w-full max-w-xs gap-3 mt-4">
+                {pdfBase64 && (
+                  <button 
+                    onClick={handleDownloadPdf}
+                    className="bg-white border-2 border-gov-primary text-gov-primary hover:bg-gov-surface-alt px-6 py-2.5 rounded-md text-sm font-bold transition-colors duration-200 w-full shadow-sm flex items-center justify-center gap-2"
+                  >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    {isRtl ? "تحميل الإيصال" : "Télécharger le reçu"}
+                  </button>
+                )}
+                <button 
+                  onClick={resetForm}
+                  className="bg-gov-primary hover:bg-gov-primary-hover text-gov-text-inverse px-6 py-2.5 rounded-md text-sm font-semibold transition-colors duration-200 w-full shadow-md"
+                >
+                  {t.compSuccessFinish}
+                </button>
+              </div>
             </div>
           )}
         </div>
