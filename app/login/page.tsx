@@ -33,8 +33,8 @@ export default function LoginPage() {
         const result = await response.json();
         
         if (result.success) {
-          sessionStorage.setItem("dilona_user_role", result.role === 'admin' ? 'مدير' : 'ضابط');
-          sessionStorage.setItem("dilona_logged_in", "true");
+          sessionStorage.setItem("ecitizen_user_role", result.role === 'admin' ? 'admin' : 'citizen');
+          sessionStorage.setItem("ecitizen_logged_in", "true");
           router.push("/"); // Redirect to dashboard
         } else {
           throw new Error("Authentification échouée");
@@ -56,7 +56,7 @@ export default function LoginPage() {
       <div className="login-container">
         <div className="login-header">
           <h1>تسجيل الدخول</h1>
-          <p>النظام الوطني للحالة المدنية</p>
+          <p>البوابة الرسمية للشكايات</p>
           <div className="login-divider"></div>
         </div>
 
