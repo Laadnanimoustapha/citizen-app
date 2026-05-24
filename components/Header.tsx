@@ -13,6 +13,13 @@ interface HeaderProps {
 export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    setIsLoggedIn(sessionStorage.getItem("ecitizen_logged_in") === "true");
+    setIsAdmin(sessionStorage.getItem("ecitizen_user_role") === "admin");
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -108,20 +115,43 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
             <button onClick={onOpenTrack} className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.trackComplaint}</button>
             <a href="/faq" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
             <a href="/guide" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
+            {isAdmin && (
+              <a href="/admin" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-accent-gold">
+                {isRtl ? 'لوحة التحكم' : 'Tableau de bord'}
+              </a>
+            )}
             <a href="#" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.contact}</a>
           </div>
 
           {/* Action Buttons */}
           <div className="hidden lg:flex items-center gap-3">
-            <a 
-              href="/login"
-              className="text-gov-text-secondary border border-gov-surface-border hover:bg-gov-surface-hover hover:border-gov-accent-gold/40 hover:text-gov-primary font-bold text-xs py-2.5 px-5 rounded-md transition-all duration-200 flex items-center gap-1.5 shadow-sm font-arabic"
-            >
-              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-              <span>{t.login}</span>
-            </a>
+            {isLoggedIn ? (
+              <button 
+                onClick={() => {
+                  sessionStorage.removeItem("ecitizen_logged_in");
+                  sessionStorage.removeItem("ecitizen_user_role");
+                  setIsLoggedIn(false);
+                  setIsAdmin(false);
+                  window.location.reload();
+                }}
+                className="text-red-700 border border-red-200 hover:bg-red-50 hover:border-red-300 font-bold text-xs py-2.5 px-5 rounded-md transition-all duration-200 flex items-center gap-1.5 shadow-sm font-arabic"
+              >
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span>{isRtl ? 'تسجيل الخروج' : 'Se déconnecter'}</span>
+              </button>
+            ) : (
+              <a 
+                href="/login"
+                className="text-gov-text-secondary border border-gov-surface-border hover:bg-gov-surface-hover hover:border-gov-accent-gold/40 hover:text-gov-primary font-bold text-xs py-2.5 px-5 rounded-md transition-all duration-200 flex items-center gap-1.5 shadow-sm font-arabic"
+              >
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span>{t.login}</span>
+              </a>
+            )}
             
             <button 
               onClick={onOpenComplaint}
@@ -165,6 +195,11 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
             </button>
             <a href="/faq" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
             <a href="/guide" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
+            {isAdmin && (
+              <a href="/admin" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-accent-gold font-bold text-sm">
+                {isRtl ? 'لوحة التحكم' : 'Tableau de bord'}
+              </a>
+            )}
             <a href="#" className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{t.contact}</a>
             <button 
               onClick={toggleLanguage}
@@ -177,15 +212,34 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
             </button>
             
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gov-surface-border">
-              <a 
-                href="/login"
-                className="text-gov-text-secondary border border-gov-surface-border text-center font-bold text-xs py-2.5 rounded-md flex items-center justify-center gap-1"
-              >
-                <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <span>{t.login}</span>
-              </a>
+              {isLoggedIn ? (
+                <button 
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    sessionStorage.removeItem("ecitizen_logged_in");
+                    sessionStorage.removeItem("ecitizen_user_role");
+                    setIsLoggedIn(false);
+                    setIsAdmin(false);
+                    window.location.reload();
+                  }}
+                  className="text-red-700 border border-red-200 text-center font-bold text-xs py-2.5 rounded-md flex items-center justify-center gap-1"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                  <span>{isRtl ? 'خروج' : 'Déconnexion'}</span>
+                </button>
+              ) : (
+                <a 
+                  href="/login"
+                  className="text-gov-text-secondary border border-gov-surface-border text-center font-bold text-xs py-2.5 rounded-md flex items-center justify-center gap-1"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span>{t.login}</span>
+                </a>
+              )}
               <button 
                 onClick={() => { setMobileMenuOpen(false); onOpenComplaint(); }}
                 className="bg-gov-primary text-gov-text-inverse text-center font-bold text-xs py-2.5 rounded-md flex items-center justify-center gap-1 shadow-sm"

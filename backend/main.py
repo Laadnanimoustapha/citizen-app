@@ -231,3 +231,128 @@ def track_complaint(ref: str):
         },
         "attachments": attachments
     }
+
+class StatusUpdateRequest(BaseModel):
+    status: str
+
+@app.get("/admin/stats")
+def get_admin_stats():
+    """
+    Returns general statistics for the admin dashboard.
+    """
+    query = "SELECT status, COUNT(*) as count FROM complaints GROUP BY status"
+    try:
+        results = execute_query(query, (), is_select=True)
+        stats = {
+            "total": 0,
+            "submitted": 0,
+            "review": 0,
+            "resolved": 0
+        }
+        for row in results:
+            status_name = row["status"]
+            count = row["count"]
+            stats["total"] += count
+            if status_name in stats:
+                stats[status_name] = count
+        return {"success": True, "stats": stats}
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to query operational stats: {str(e)}"
+        )
+
+@app.get("/admin/complaints")
+def list_admin_complaints(
+    status_filter: Optional[str] = None,
+    search_query: Optional[str] = None,
+    ministry_filter: Optional[str] = None
+):
+    """
+    Lists all complaints with optional status, ministry, and text filters.
+    """
+    query = """
+        SELECT id, reference_number, full_name, cin, phone, email,
+               complaint_type, ministry, description, status, created_at
+        FROM complaints WHERE 1=1
+    """
+    params = []
+
+    if status_filter:
+        query += " AND status = %s"
+        params.append(status_filter)
+        
+    if ministry_filter:
+        query += " AND ministry = %s"
+        params.append(ministry_filter)
+
+    if search_query:
+        query += " AND (reference_number LIKE %s OR full_name LIKE %s OR cin LIKE %s)"
+        like_str = f"%{search_query}%"
+        params.extend([like_str, like_str, like_str])
+
+    query += " ORDER BY created_at DESC"
+
+    try:
+        complaints = execute_query(query, tuple(params), is_select=True)
+        
+        # Format datetimes
+        for comp in complaints:
+            comp["created_at"] = (
+                comp["created_at"].isoformat()
+                if hasattr(comp["created_at"], "isoformat")
+                else str(comp["created_at"])
+            )
+            
+        return {"success": True, "data": complaints}
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to query complaints: {str(e)}"
+        )
+
+@app.get("/admin/complaints/{complaint_id}/attachments")
+def list_complaint_attachments(complaint_id: int):
+    """
+    Returns files associated with a specific complaint.
+    """
+    query = "SELECT file_name, file_url FROM complaint_attachments WHERE complaint_id = %s"
+    try:
+        attachments = execute_query(query, (complaint_id,), is_select=True)
+        return {"success": True, "attachments": attachments}
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to query attachments: {str(e)}"
+        )
+
+@app.put("/admin/complaints/{complaint_id}/status")
+def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
+    """
+    Updates status for a specific complaint. Valid states are: submitted, review, resolved.
+    """
+    if req.status not in ["submitted", "review", "resolved"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid status. Must be submitted, review, or resolved."
+        )
+
+    # Verify if exists
+    verify_query = "SELECT id FROM complaints WHERE id = %s"
+    existing = execute_query(verify_query, (complaint_id,), is_select=True)
+    if not existing:
+        raise HTTPException(
+            status_code=404,
+            detail="Complaint not found"
+        )
+
+    query = "UPDATE complaints SET status = %s WHERE id = %s"
+    try:
+        execute_query(query, (req.status, complaint_id))
+        return {"success": True, "message": "Status updated successfully"}
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to update complaint status: {str(e)}"
+        )
+
