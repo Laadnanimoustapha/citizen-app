@@ -23,6 +23,60 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.on_event("startup")
+def startup_event():
+    print("Initializing database tables...")
+    try:
+        # Create users table
+        execute_query("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                full_name VARCHAR(255) NOT NULL,
+                email VARCHAR(255) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                role VARCHAR(50) DEFAULT 'admin',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        
+        # Insert default admin user if not exists
+        execute_query("""
+            INSERT IGNORE INTO users (full_name, email, password_hash, role) 
+            VALUES ('LAADNANI', 'mostaphaladni3@gmail.com', 'hashed_password_here', 'admin')
+        """)
+
+        # Create complaints table
+        execute_query("""
+            CREATE TABLE IF NOT EXISTS complaints (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                reference_number VARCHAR(50) NOT NULL UNIQUE,
+                full_name VARCHAR(255) NOT NULL,
+                cin VARCHAR(50) NOT NULL,
+                phone VARCHAR(50) NOT NULL,
+                email VARCHAR(255) NOT NULL,
+                complaint_type VARCHAR(255) NOT NULL,
+                ministry VARCHAR(255) NOT NULL,
+                description TEXT NOT NULL,
+                status VARCHAR(50) DEFAULT 'submitted',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        
+        # Create attachments table
+        execute_query("""
+            CREATE TABLE IF NOT EXISTS complaint_attachments (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                complaint_id INT NOT NULL,
+                file_name VARCHAR(255) NOT NULL,
+                file_url VARCHAR(1000) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (complaint_id) REFERENCES complaints(id) ON DELETE CASCADE
+            )
+        """)
+        print("Database tables initialized successfully.")
+    except Exception as e:
+        print(f"Failed to initialize database tables: {e}")
+
 # Pydantic Schemas
 class LoginRequest(BaseModel):
     email: str
