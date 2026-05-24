@@ -1,44 +1,25 @@
 import os
 import base64
 import uuid
+import httpx
 from dotenv import load_dotenv
 
 load_dotenv()
 
-supabase_url = os.getenv("SUPABASE_URL")
-supabase_key = os.getenv("SUPABASE_API_KEY")
-bucket_name = os.getenv("SUPABASE_BUCKET", "complaints")
+def upload_base64_file(file_base64: str, filename: str, folder: str = "attachments") -> str:
+    """
+    Decodes a base64 string and uploads it directly to Supabase Storage via REST API.
+    Returns the public URL of the uploaded file.
+    """
+    supabase_url = os.getenv("SUPABASE_URL")
+    supabase_key = os.getenv("SUPABASE_API_KEY")
+    bucket = os.getenv("SUPABASE_BUCKET", "complaints")
 
-# Lazy client — only created when actually needed.
-# This prevents a crash at startup when env vars are not yet configured.
-_supabase_client = None
-
-def _get_client():
-    global _supabase_client
-    if _supabase_client is not None:
-        return _supabase_client
-
-    url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_API_KEY")
-
-    if not url or not key:
+    if not supabase_url or not supabase_key:
         raise RuntimeError(
             "Supabase is not configured. "
             "Set SUPABASE_URL and SUPABASE_API_KEY in Hugging Face Space secrets."
         )
-
-    from supabase import create_client
-    _supabase_client = create_client(url, key)
-    return _supabase_client
-
-
-def upload_base64_file(file_base64: str, filename: str, folder: str = "attachments") -> str:
-    """
-    Decodes a base64 string and uploads it to Supabase Storage.
-    Returns the public URL of the uploaded file.
-    """
-    client = _get_client()
-    bucket = os.getenv("SUPABASE_BUCKET", "complaints")
 
     try:
         if "," in file_base64:
@@ -48,14 +29,25 @@ def upload_base64_file(file_base64: str, filename: str, folder: str = "attachmen
         unique_id = str(uuid.uuid4())
         file_path = f"{folder}/{unique_id}_{filename}"
 
-        client.storage.from_(bucket).upload(
-            path=file_path,
-            file=file_data,
-            file_options={"content-type": "application/octet-stream"},
-        )
+        # 1. Upload the file
+        upload_url = f"{supabase_url}/storage/v1/object/{bucket}/{file_path}"
+        headers = {
+            "apikey": supabase_key,
+            "Authorization": f"Bearer {supabase_key}",
+            "Content-Type": "application/octet-stream"
+        }
+        
+        with httpx.Client() as client:
+            response = client.post(upload_url, headers=headers, content=file_data)
+            
+            if response.status_code != 200:
+                print(f"Supabase returned error: {response.status_code} - {response.text}")
+                response.raise_for_status()
 
-        url_res = client.storage.from_(bucket).get_public_url(file_path)
-        return url_res
+        # 2. Return the public URL
+        public_url = f"{supabase_url}/storage/v1/object/public/{bucket}/{file_path}"
+        return public_url
+
     except Exception as e:
         print(f"Error uploading file to Supabase: {e}")
         raise e
