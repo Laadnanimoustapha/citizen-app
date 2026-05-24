@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const pdfBase64 = pdfBuffer.toString("base64");
 
     // 3. Forward request to HuggingFace FastAPI Backend
-    const backendUrl = process.env.HF_BACKEND_URL || "http://localhost:7860";
+    const backendUrl = process.env.HF_BACKEND_URL || "https://dfifa-stage-backend.hf.space";
     const submitUrl = `${backendUrl}/complaints/submit`;
 
     const payload = {
