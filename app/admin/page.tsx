@@ -1134,6 +1134,95 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+    </section>
+
+      {/* Analytics Dashboard Section */}
+      <section className="w-full px-6 pb-8 mt-2">
+        <h2 className="text-base font-black text-gov-primary mb-4 border-b border-gov-surface-border pb-2">
+          {isRtl ? "لوحة التحليلات والإحصائيات" : "Tableau de Bord Analytique"}
+        </h2>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Ministry Distribution */}
+          <div className="bg-white border border-gov-surface-border rounded-lg shadow-sm p-5 flex flex-col">
+             <h3 className="text-xs font-bold text-gov-text-secondary mb-4 uppercase tracking-wider">
+               {isRtl ? "توزيع الشكايات حسب القطاع" : "Répartition par Secteur"}
+             </h3>
+             <div className="flex-1 flex flex-col justify-center gap-4">
+               {/* Interior */}
+               <div>
+                 <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
+                   <span>{isRtl ? "الداخلية" : "Intérieur"}</span>
+                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'interior').length / stats.total) * 100) : 0}%</span>
+                 </div>
+                 <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
+                   <div className="bg-gov-primary h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'interior').length / stats.total) * 100) : 0}%` }}></div>
+                 </div>
+               </div>
+               {/* Health */}
+               <div>
+                 <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
+                   <span>{isRtl ? "الصحة" : "Santé"}</span>
+                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'health').length / stats.total) * 100) : 0}%</span>
+                 </div>
+                 <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
+                   <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'health').length / stats.total) * 100) : 0}%` }}></div>
+                 </div>
+               </div>
+               {/* Education */}
+               <div>
+                 <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
+                   <span>{isRtl ? "التعليم" : "Éducation"}</span>
+                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'education').length / stats.total) * 100) : 0}%</span>
+                 </div>
+                 <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
+                   <div className="bg-emerald-600 h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'education').length / stats.total) * 100) : 0}%` }}></div>
+                 </div>
+               </div>
+             </div>
+          </div>
+
+          {/* Status Breakdown */}
+          <div className="bg-white border border-gov-surface-border rounded-lg shadow-sm p-5 flex flex-col lg:col-span-2">
+             <h3 className="text-xs font-bold text-gov-text-secondary mb-4 uppercase tracking-wider">
+               {isRtl ? "نظرة عامة على حالة المعالجة" : "Aperçu de l'État de Traitement"}
+             </h3>
+             <div className="flex-1 flex flex-col justify-center gap-6">
+                <div className="w-full h-6 flex rounded-full overflow-hidden shadow-inner bg-gov-surface-alt">
+                  <div className="bg-blue-600 hover:opacity-90 transition-opacity" style={{ width: `${stats.total > 0 ? Math.round((stats.submitted / stats.total) * 100) : 0}%` }} title={t.statusSubmitted}></div>
+                  <div className="bg-amber-400 hover:opacity-90 transition-opacity" style={{ width: `${stats.total > 0 ? Math.round((stats.review / stats.total) * 100) : 0}%` }} title={t.statusReview}></div>
+                  <div className="bg-emerald-600 hover:opacity-90 transition-opacity" style={{ width: `${stats.total > 0 ? Math.round((stats.resolved / stats.total) * 100) : 0}%` }} title={t.statusResolved}></div>
+                </div>
+                
+                <div className="flex flex-wrap items-center justify-around gap-4 text-xs font-bold mt-2">
+                   <div className="flex items-center gap-2">
+                     <span className="w-3 h-3 rounded-full bg-blue-600 shadow-sm"></span>
+                     <span className="text-gov-primary">{t.statusSubmitted} ({stats.submitted})</span>
+                   </div>
+                   <div className="flex items-center gap-2">
+                     <span className="w-3 h-3 rounded-full bg-amber-400 shadow-sm"></span>
+                     <span className="text-gov-primary">{t.statusReview} ({stats.review})</span>
+                   </div>
+                   <div className="flex items-center gap-2">
+                     <span className="w-3 h-3 rounded-full bg-emerald-600 shadow-sm"></span>
+                     <span className="text-gov-primary">{t.statusResolved} ({stats.resolved})</span>
+                   </div>
+                </div>
+
+                <div className="bg-gov-surface-alt rounded-md p-4 flex items-center justify-between border border-gov-surface-border/50 mt-2">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] text-gov-text-secondary font-bold uppercase">{isRtl ? "معدل الإنجاز" : "Taux de Résolution"}</span>
+                    <span className="text-xl font-black text-gov-primary">{stats.total > 0 ? Math.round((stats.resolved / stats.total) * 100) : 0}%</span>
+                  </div>
+                  <div className="h-10 w-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                </div>
+             </div>
+          </div>
+        </div>
       </section>
 
       {/* Hover File Preview Popup */}
