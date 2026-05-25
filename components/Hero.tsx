@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import Link from 'next/link';
 import { translations, Language } from '../lib/translations';
 
 interface HeroProps {
@@ -81,15 +82,15 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
                 <span>{t.heroCtaPrimary}</span>
               </button>
 
-              <button 
-                onClick={onOpenTrack}
+              <Link 
+                href="/track"
                 className="w-full sm:w-auto bg-white hover:bg-gov-surface-hover text-gov-primary border border-gov-primary hover:border-gov-primary-hover font-bold text-sm py-3.5 px-7 rounded-md transition-all duration-200 flex items-center justify-center gap-2 shadow-sm font-arabic"
               >
                 <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <span>{t.heroCtaSecondary}</span>
-              </button>
+              </Link>
             </div>
 
             {/* Feature Values Indicators Row */}

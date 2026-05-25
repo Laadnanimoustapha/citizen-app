@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { translations, Language } from '../lib/translations';
 
 interface FooterProps {
@@ -126,10 +127,10 @@ export default function Footer({ lang, onOpenComplaint, onOpenTrack }: FooterPro
                 </button>
               </li>
               <li>
-                <button onClick={onOpenTrack} className="hover:text-gov-accent-gold transition-colors flex items-center gap-1.5 group">
+                <Link href="/track" className="hover:text-gov-accent-gold transition-colors flex items-center gap-1.5 group">
                   <span className="text-[10px] text-gov-accent-gold opacity-60 group-hover:translate-x-0.5 transition-transform">❯</span>
                   {t.srvTrackTitle}
-                </button>
+                </Link>
               </li>
               <li>
                 <a href="#" className="hover:text-gov-accent-gold transition-colors flex items-center gap-1.5 group">

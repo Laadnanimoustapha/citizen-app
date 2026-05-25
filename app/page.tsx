@@ -8,14 +8,12 @@ import Services from '../components/Services';
 import Stats from '../components/Stats';
 import Footer from '../components/Footer';
 import ComplaintModal from '../components/ComplaintModal';
-import TrackingModal from '../components/TrackingModal';
 import { Language } from '../lib/translations';
 
 export default function Home() {
   const router = useRouter();
   const [lang, setLang] = useState<Language>('fr');
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
-  const [isTrackOpen, setIsTrackOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   // Sync document language and direction with state
@@ -52,10 +50,6 @@ export default function Home() {
     setIsComplaintOpen(true);
   };
 
-  const handleOpenTrack = () => {
-    setIsTrackOpen(true);
-  };
-
   // Prevent flash during mount
   if (!mounted) {
     return (
@@ -74,7 +68,7 @@ export default function Home() {
         lang={lang} 
         setLang={toggleLanguage} 
         onOpenComplaint={handleOpenComplaint} 
-        onOpenTrack={handleOpenTrack} 
+        onOpenTrack={() => {}} 
       />
 
       {/* Main Body content */}
@@ -83,14 +77,14 @@ export default function Home() {
         <Hero 
           lang={lang} 
           onOpenComplaint={handleOpenComplaint} 
-          onOpenTrack={handleOpenTrack} 
+          onOpenTrack={() => {}} 
         />
 
         {/* Public online services grid cards */}
         <Services 
           lang={lang} 
           onOpenComplaint={handleOpenComplaint} 
-          onOpenTrack={handleOpenTrack} 
+          onOpenTrack={() => {}} 
         />
 
         {/* Dynamic platform operational numbers */}
@@ -101,20 +95,13 @@ export default function Home() {
       <Footer 
         lang={lang} 
         onOpenComplaint={handleOpenComplaint} 
-        onOpenTrack={handleOpenTrack} 
+        onOpenTrack={() => {}} 
       />
 
       {/* Complaint filing wizard Modal */}
       <ComplaintModal 
         isOpen={isComplaintOpen} 
         onClose={() => setIsComplaintOpen(false)} 
-        lang={lang} 
-      />
-
-      {/* Complaint progress search Modal */}
-      <TrackingModal 
-        isOpen={isTrackOpen} 
-        onClose={() => setIsTrackOpen(false)} 
         lang={lang} 
       />
     </div>
