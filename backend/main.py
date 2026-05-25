@@ -1,7 +1,8 @@
 import os
 import random
 import bcrypt
-from fastapi import FastAPI, HTTPException, status
+import httpx
+from fastapi import FastAPI, HTTPException, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional
@@ -103,7 +104,44 @@ def login(req: LoginRequest):
     )
 
 @app.post("/complaints/submit", response_model=ComplaintSubmitResponse)
-def submit_complaint(req: ComplaintSubmitRequest):
+def submit_complaint(req: ComplaintSubmitRequest, request: Request):
+    # --- RATE LIMITING LOGIC (Redis via Upstash REST API) ---
+    client_ip = request.client.host if request.client else "unknown"
+    
+    redis_url = os.environ.get("UPSTASH_REDIS_REST_URL")
+    redis_token = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
+    
+    if redis_url and redis_token and client_ip != "unknown":
+        redis_key = f"rate_limit:complaint:{client_ip}"
+        headers = {"Authorization": f"Bearer {redis_token}"}
+        
+        with httpx.Client() as client:
+            try:
+                # 1. INCR the key
+                incr_url = f"{redis_url}/INCR/{redis_key}"
+                resp = client.get(incr_url, headers=headers)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    count = int(data.get("result", 0) or 0)
+                    
+                    # 2. If it's the first request, set expiry to 600 seconds (10 minutes)
+                    if count == 1:
+                        expire_url = f"{redis_url}/EXPIRE/{redis_key}/600"
+                        client.get(expire_url, headers=headers)
+                    
+                    # 3. If count > 3, block the submission
+                    if count > 3:
+                        raise HTTPException(
+                            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail="Too many complaints submitted from this IP. Please try again in 10 minutes."
+                        )
+            except HTTPException:
+                raise
+            except Exception as e:
+                print(f"Redis rate limiting error: {e}")
+                # Fail open to prevent blocking real users if Redis drops
+    # --------------------------------------------------------
+
     # 1. Resolve reference number
     reference_number = None
     if req.referenceNumber:
