@@ -491,7 +491,7 @@ export default function AdminPage() {
       </header>
 
       {/* Stats Summary Panel */}
-      <section className="max-w-7xl mx-auto w-full px-6 pt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="w-full px-6 pt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Tile */}
         <div className="bg-white border border-gov-surface-border rounded-lg p-5 shadow-sm hover:shadow transition-shadow">
           <span className="text-xs text-gov-text-secondary font-bold block mb-1">
@@ -546,7 +546,7 @@ export default function AdminPage() {
       </section>
 
       {/* Query Search / Filtering Panel */}
-      <section className="max-w-7xl mx-auto w-full px-6 pt-6">
+      <section className="w-full px-6 pt-6">
         <div className="bg-white border border-gov-surface-border rounded-lg p-5 shadow-sm flex flex-col md:flex-row items-center gap-4 justify-between">
           <form onSubmit={handleSearchSubmit} className="w-full md:w-1/2 flex gap-2">
             <input
@@ -669,7 +669,7 @@ export default function AdminPage() {
       </section>
 
       {/* Main Complaints List Table Section */}
-      <section className="max-w-7xl mx-auto w-full px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+      <section className="w-full px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
         {/* Table View */}
         <div className="flex-1 bg-white border border-gov-surface-border rounded-lg shadow-sm overflow-hidden flex flex-col justify-between">
           {loading ? (
