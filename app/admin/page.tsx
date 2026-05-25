@@ -547,75 +547,82 @@ export default function AdminPage() {
 
       {/* Query Search / Filtering Panel */}
       <section className="w-full px-6 pt-6">
-        <div className="bg-white border border-gov-surface-border rounded-lg p-5 shadow-sm flex flex-col md:flex-row items-center gap-4 justify-between">
-          <form onSubmit={handleSearchSubmit} className="w-full md:w-1/2 flex gap-2">
-            <input
-              type="text"
-              placeholder={adminT.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 text-sm bg-gov-surface-alt border border-gov-surface-border focus:border-gov-accent-gold outline-none px-4 py-2.5 rounded-md text-gov-primary placeholder-gov-text-secondary font-medium transition-colors"
-            />
-            <button
-              type="submit"
-              className="bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold px-5 py-2.5 rounded-md border-b-2 border-gov-primary-dark transition-all duration-200"
-            >
-              {adminT.searchBtn}
-            </button>
-          </form>
-
-          <div className="w-full md:w-auto flex flex-wrap gap-3 items-center">
-            {/* CSV Exporter */}
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              className="bg-white hover:bg-gov-surface-alt border border-gov-surface-border text-gov-primary text-xs font-bold px-4 py-2.5 rounded-md shadow-sm transition-colors flex items-center gap-1.5"
-            >
-              <svg className="w-4 h-4 text-gov-accent-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>{adminT.exportCsv}</span>
-            </button>
-
-            {/* Ministry Filter */}
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-bold text-gov-text-secondary whitespace-nowrap">
-                {adminT.filterMinistry}:
-              </label>
-              <select
-                value={selectedMinistry}
-                onChange={(e) => setSelectedMinistry(e.target.value)}
-                className="text-xs font-semibold bg-gov-surface-alt border border-gov-surface-border px-3 py-2 rounded-md focus:border-gov-accent-gold outline-none cursor-pointer"
+        <div className="bg-white border border-gov-surface-border rounded-lg p-5 shadow-sm flex flex-col gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            {/* Search Input */}
+            <form onSubmit={handleSearchSubmit} className="w-full lg:max-w-md flex gap-2">
+              <input
+                type="text"
+                placeholder={adminT.searchPlaceholder}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="flex-1 text-sm bg-gov-surface-alt border border-gov-surface-border focus:border-gov-accent-gold outline-none px-4 py-2.5 rounded-md text-gov-primary placeholder-gov-text-secondary font-medium transition-colors"
+              />
+              <button
+                type="submit"
+                className="bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold px-5 py-2.5 rounded-md border-b-2 border-gov-primary-dark transition-all duration-200"
               >
-                <option value="">{adminT.allMinistries}</option>
-                <option value="interior">{isRtl ? "وزارة الداخلية" : "Ministère de l'Intérieur"}</option>
-                <option value="health">
-                  {isRtl ? "وزارة الصحة والحماية الاجتماعية" : "Ministère de la Santé"}
-                </option>
-                <option value="education">
-                  {isRtl ? "وزارة التربية الوطنية" : "Ministère de l'Éducation"}
-                </option>
-                <option value="digital">
-                  {isRtl ? "وزارة الانتقال الرقمي" : "Ministère de la Transition Numérique"}
-                </option>
-              </select>
-            </div>
+                {adminT.searchBtn}
+              </button>
+            </form>
 
-            {/* Status Filter */}
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-bold text-gov-text-secondary whitespace-nowrap">
-                {adminT.filterStatus}:
-              </label>
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="text-xs font-semibold bg-gov-surface-alt border border-gov-surface-border px-3 py-2 rounded-md focus:border-gov-accent-gold outline-none cursor-pointer"
+            {/* Filters and Actions */}
+            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+              {/* Ministry Filter */}
+              <div className="flex items-center gap-2 bg-gov-surface-alt border border-gov-surface-border rounded-md px-3 py-1.5 focus-within:border-gov-accent-gold transition-colors">
+                <label className="text-xs font-bold text-gov-text-secondary whitespace-nowrap">
+                  {adminT.filterMinistry}:
+                </label>
+                <select
+                  value={selectedMinistry}
+                  onChange={(e) => setSelectedMinistry(e.target.value)}
+                  className="text-xs font-semibold bg-transparent outline-none cursor-pointer text-gov-primary w-full"
+                >
+                  <option value="">{adminT.allMinistries}</option>
+                  <option value="interior">{isRtl ? "وزارة الداخلية" : "Ministère de l'Intérieur"}</option>
+                  <option value="health">
+                    {isRtl ? "وزارة الصحة والحماية الاجتماعية" : "Ministère de la Santé"}
+                  </option>
+                  <option value="education">
+                    {isRtl ? "وزارة التربية الوطنية" : "Ministère de l'Éducation"}
+                  </option>
+                  <option value="digital">
+                    {isRtl ? "وزارة الانتقال الرقمي" : "Ministère de la Transition Numérique"}
+                  </option>
+                </select>
+              </div>
+
+              {/* Status Filter */}
+              <div className="flex items-center gap-2 bg-gov-surface-alt border border-gov-surface-border rounded-md px-3 py-1.5 focus-within:border-gov-accent-gold transition-colors">
+                <label className="text-xs font-bold text-gov-text-secondary whitespace-nowrap">
+                  {adminT.filterStatus}:
+                </label>
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  className="text-xs font-semibold bg-transparent outline-none cursor-pointer text-gov-primary w-full"
+                >
+                  <option value="">{adminT.allStatuses}</option>
+                  <option value="submitted">{t.statusSubmitted}</option>
+                  <option value="review">{t.statusReview}</option>
+                  <option value="resolved">{t.statusResolved}</option>
+                </select>
+              </div>
+
+              {/* Divider (only visible on desktop) */}
+              <div className="hidden lg:block w-px h-8 bg-gov-surface-border mx-1"></div>
+
+              {/* CSV Exporter */}
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="bg-white hover:bg-gov-surface-alt border border-gov-surface-border text-gov-primary text-xs font-bold px-4 py-2.5 rounded-md shadow-sm transition-colors flex items-center justify-center gap-1.5 flex-1 sm:flex-none"
               >
-                <option value="">{adminT.allStatuses}</option>
-                <option value="submitted">{t.statusSubmitted}</option>
-                <option value="review">{t.statusReview}</option>
-                <option value="resolved">{t.statusResolved}</option>
-              </select>
+                <svg className="w-4 h-4 text-gov-accent-gold shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span className="whitespace-nowrap">{adminT.exportCsv}</span>
+              </button>
             </div>
           </div>
         </div>
