@@ -46,6 +46,7 @@ export default function AdminPage() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [attachmentsLoading, setAttachmentsLoading] = useState<boolean>(false);
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
+  const [previewFile, setPreviewFile] = useState<{url: string, top: number, right: number, isImage: boolean} | null>(null);
 
   useEffect(() => {
     // 1. Verify administrative access
@@ -589,12 +590,26 @@ export default function AdminPage() {
                   <div className="flex flex-col gap-2">
                     {attachments.map((attach, idx) => {
                       const isReceipt = attach.file_name.toLowerCase().includes("plainte_");
+                      
+                      const handleMouseEnter = (e: React.MouseEvent) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const isImage = attach.file_name.toLowerCase().match(/\.(jpeg|jpg|gif|png|webp)$/i) != null;
+                        setPreviewFile({
+                          url: attach.file_url,
+                          top: rect.top,
+                          right: window.innerWidth - rect.left + 15,
+                          isImage
+                        });
+                      };
+
                       return (
                         <a
                           key={idx}
                           href={attach.file_url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onMouseEnter={handleMouseEnter}
+                          onMouseLeave={() => setPreviewFile(null)}
                           className={`flex items-center gap-2 text-xs font-bold p-2.5 rounded border transition-all ${
                             isReceipt
                               ? "bg-gov-accent-gold/10 border-gov-accent-gold/40 text-gov-primary hover:bg-gov-accent-gold/20"
@@ -662,6 +677,30 @@ export default function AdminPage() {
           </div>
         )}
       </section>
+
+      {/* Hover File Preview Popup */}
+      {previewFile && (
+        <div 
+          className="fixed z-[100] bg-white border border-gov-surface-border rounded-lg shadow-2xl overflow-hidden pointer-events-none transition-opacity animate-in fade-in duration-200"
+          style={{ 
+            top: `${previewFile.top}px`, 
+            right: `${previewFile.right}px`,
+            width: '240px',
+            height: '240px'
+          }}
+        >
+          {previewFile.isImage ? (
+            <img src={previewFile.url} alt="Aperçu" className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full bg-gray-50 flex items-center justify-center">
+              <iframe 
+                src={`${previewFile.url}#toolbar=0&navpanes=0&view=FitH`} 
+                className="w-full h-full border-0 pointer-events-none" 
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
