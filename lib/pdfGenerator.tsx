@@ -364,7 +364,7 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
           </View>
           <View style={s.headerCenter}>
             <Image 
-              src={path.join(process.cwd(), 'backend', 'assets', 'minister logo.png')} 
+              src={path.join(process.cwd(), 'public', 'minister logo.png')} 
               style={{ width: 50, height: 50, objectFit: 'contain' }} 
             />
           </View>
