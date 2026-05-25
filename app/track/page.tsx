@@ -151,7 +151,7 @@ export default function TrackPage() {
           className="bg-gov-primary border-b-2 border-gov-accent-gold py-10 px-6"
           dir={isRtl ? 'rtl' : 'ltr'}
         >
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-7xl mx-auto">
             <nav className="flex items-center gap-2 text-white/60 text-xs font-medium mb-4" aria-label="Breadcrumb">
               <a href="/" className="hover:text-white transition-colors">
                 {isRtl ? 'الرئيسية' : 'Accueil'}
@@ -177,7 +177,7 @@ export default function TrackPage() {
         </div>
 
         {/* Tracking Container */}
-        <div className="max-w-3xl mx-auto px-6 py-12" dir={isRtl ? 'rtl' : 'ltr'}>
+        <div className="max-w-7xl mx-auto px-6 py-10" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-white border border-gov-surface-border shadow-panel rounded-lg overflow-hidden flex flex-col">
             
             {/* Search Panel */}
@@ -238,14 +238,13 @@ export default function TrackPage() {
                 </div>
               ) : searched ? (
                 complaint ? (
-                  <div className="space-y-8 animate-scale-up">
+                  <div className="animate-scale-up space-y-6">
                     {/* Status Header Badge */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gov-surface-border pb-5">
                       <div className="space-y-1">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-gov-text-secondary">{isRtl ? 'الرقم المرجعي' : 'Numéro de Référence'}</span>
                         <h3 className="text-xl font-extrabold text-gov-primary font-mono tracking-wide">{complaint.ref}</h3>
                       </div>
-                      
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-gov-text-secondary font-medium font-arabic">{t.trackStatus}</span>
                         <span className={`px-4 py-1.5 rounded-full text-xs font-bold font-arabic ${
@@ -255,171 +254,160 @@ export default function TrackPage() {
                               ? 'bg-gov-accent-gold/15 text-gov-accent-gold border border-gov-accent-gold/30'
                               : 'bg-gov-navy/10 text-gov-navy border border-gov-navy/20'
                         }`}>
-                          {complaint.status === 'resolved' 
-                            ? t.statusResolved 
-                            : complaint.status === 'review' 
-                              ? t.statusReview 
-                              : t.statusSubmitted}
+                          {complaint.status === 'resolved' ? t.statusResolved : complaint.status === 'review' ? t.statusReview : t.statusSubmitted}
                         </span>
                       </div>
                     </div>
 
-                    {/* Complaint Summary Table */}
-                    <div className="bg-gov-surface-alt border border-gov-surface-border rounded-lg p-5 grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 text-sm">
-                      <div>
-                        <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelFullName}</span>
-                        <span className="font-bold text-gov-text-primary">{complaint.fullName}</span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompMinistry}</span>
-                        <span className="font-bold text-gov-text-primary">{complaint.ministry}</span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompType}</span>
-                        <span className="font-bold text-gov-text-primary">{complaint.compType}</span>
-                      </div>
-                      <div>
-                        <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{isRtl ? 'تاريخ التقديم' : 'Date de Dépôt'}</span>
-                        <span className="font-bold text-gov-text-primary">{complaint.date}</span>
-                      </div>
-                      <div className="md:col-span-2 border-t border-gov-surface-border/60 pt-4 mt-2">
-                        <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{isRtl ? 'موضوع الشكاية' : 'Détails'}</span>
-                        <p className="text-xs text-gov-text-primary leading-relaxed bg-white p-4 border border-gov-surface-border rounded mt-1.5 whitespace-pre-line shadow-sm">
-                          {complaint.description}
-                        </p>
-                      </div>
-                    </div>
+                    {/* Two Column Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
 
-                    {/* Vertical Timeline */}
-                    <div className="space-y-6 pt-2">
-                      <h4 className="text-sm font-black text-gov-primary border-l-4 border-gov-accent-gold pl-2.5 font-arabic rtl:border-l-0 rtl:border-r-4 rtl:pr-2.5">
-                        {isRtl ? 'سجل تتبع المعاملة' : 'Historique de Traitement'}
-                      </h4>
-
-                      <div className="relative pl-6 rtl:pl-0 rtl:pr-6 border-l-2 border-gov-surface-border rtl:border-l-0 rtl:border-r-2 space-y-8">
-                        {/* Milestone 1: Submitted */}
-                        <div className="relative">
-                          {/* Circle Indicator */}
-                          <span className={`absolute top-1 -left-[32px] rtl:-left-auto rtl:-right-[32px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
-                            getStepStatus(1, complaint.status) === 'completed' || getStepStatus(1, complaint.status) === 'active'
-                              ? 'bg-gov-primary border-gov-accent-gold text-white'
-                              : 'bg-white border-gov-surface-border text-gov-text-secondary'
-                          }`}>
-                            <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
-                          </span>
-                          
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-gov-text-primary">{t.trackSubmitted}</span>
-                              <span className="text-[10px] text-gov-text-secondary font-mono bg-gov-surface-border/50 px-2 py-0.5 rounded">{complaint.date}</span>
-                            </div>
-                            <p className="text-xs text-gov-text-secondary leading-relaxed max-w-xl">
-                              {isRtl 
-                                ? 'تم استلام الشكاية وتوثيقها بمرجع البوابة الإلكترونية وتوجيهها آلياً للوزارة المعنية.' 
-                                : 'La réclamation a été reçue, enregistrée avec sa référence et transmise automatiquement au ministère compétent.'}
+                      {/* LEFT: Complaint Details + Summary */}
+                      <div className="lg:col-span-3 space-y-6">
+                        <div className="bg-gov-surface-alt border border-gov-surface-border rounded-lg p-5 grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 text-sm">
+                          <div>
+                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelFullName}</span>
+                            <span className="font-bold text-gov-text-primary">{complaint.fullName}</span>
+                          </div>
+                          <div>
+                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompMinistry}</span>
+                            <span className="font-bold text-gov-text-primary">{complaint.ministry}</span>
+                          </div>
+                          <div>
+                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompType}</span>
+                            <span className="font-bold text-gov-text-primary">{complaint.compType}</span>
+                          </div>
+                          <div>
+                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{isRtl ? 'تاريخ التقديم' : 'Date de Dépôt'}</span>
+                            <span className="font-bold text-gov-text-primary">{complaint.date}</span>
+                          </div>
+                          <div className="md:col-span-2 border-t border-gov-surface-border/60 pt-4 mt-2">
+                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{isRtl ? 'موضوع الشكاية' : 'Détails'}</span>
+                            <p className="text-xs text-gov-text-primary leading-relaxed bg-white p-4 border border-gov-surface-border rounded mt-1.5 whitespace-pre-line shadow-sm">
+                              {complaint.description}
                             </p>
                           </div>
                         </div>
 
-                        {/* Milestone 2: Review */}
-                        <div className="relative">
-                          {/* Circle Indicator */}
-                          <span className={`absolute top-1 -left-[32px] rtl:-left-auto rtl:-right-[32px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
-                            getStepStatus(2, complaint.status) === 'completed'
-                              ? 'bg-gov-primary border-gov-accent-gold text-white'
-                              : getStepStatus(2, complaint.status) === 'active'
-                                ? 'bg-gov-accent-gold border-gov-accent-gold text-white animate-pulse'
+                        {/* QR Code Share */}
+                        <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-gov-surface-alt border border-gov-surface-border rounded-lg">
+                          <div className="shrink-0 flex flex-col items-center gap-2">
+                            <span className="text-[10px] uppercase tracking-widest font-bold text-gov-text-secondary">
+                              {isRtl ? 'امسح للتتبع' : 'Scanner pour suivre'}
+                            </span>
+                            <div className="p-2 bg-white border border-gov-surface-border rounded-lg shadow-sm">
+                              <img
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=4&data=${encodeURIComponent(
+                                  `${typeof window !== 'undefined' ? window.location.origin : ''}/track?ref=${complaint.ref}`
+                                )}`}
+                                alt={`QR Code ${complaint.ref}`}
+                                width={120}
+                                height={120}
+                                className="rounded"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-2 text-center sm:text-left rtl:sm:text-right">
+                            <span className="text-xs font-bold text-gov-text-primary font-arabic">
+                              {isRtl ? 'شارك رابط التتبع' : 'Partager le lien de suivi'}
+                            </span>
+                            <p className="text-[11px] text-gov-text-secondary leading-relaxed max-w-xs">
+                              {isRtl
+                                ? 'امسح رمز QR هذا للوصول الفوري إلى صفحة تتبع هذه الشكاية من أي جهاز.'
+                                : 'Scannez ce QR code pour accéder directement au suivi de cette réclamation depuis n\'importe quel appareil.'}
+                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <code className="text-[10px] bg-white border border-gov-surface-border px-2 py-1 rounded font-mono text-gov-primary tracking-wide flex-1 truncate">
+                                {typeof window !== 'undefined' ? window.location.origin : ''}/track?ref={complaint.ref}
+                              </code>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(`${window.location.origin}/track?ref=${complaint.ref}`);
+                                }}
+                                className="shrink-0 p-1.5 border border-gov-surface-border hover:border-gov-accent-gold/50 hover:bg-gov-accent-goldMuted rounded text-gov-text-secondary hover:text-gov-primary transition-colors"
+                                title={isRtl ? 'نسخ الرابط' : 'Copier le lien'}
+                              >
+                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* RIGHT: Timeline */}
+                      <div className="lg:col-span-2 space-y-6">
+                        <h4 className="text-sm font-black text-gov-primary border-l-4 border-gov-accent-gold pl-2.5 font-arabic rtl:border-l-0 rtl:border-r-4 rtl:pr-2.5">
+                          {isRtl ? 'سجل تتبع المعاملة' : 'Historique de Traitement'}
+                        </h4>
+
+                        <div className="relative pl-6 rtl:pl-0 rtl:pr-6 border-l-2 border-gov-surface-border rtl:border-l-0 rtl:border-r-2 space-y-8">
+                          {/* Milestone 1: Submitted */}
+                          <div className="relative">
+                            <span className={`absolute top-1 -left-[32px] rtl:-left-auto rtl:-right-[32px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
+                              getStepStatus(1, complaint.status) === 'completed' || getStepStatus(1, complaint.status) === 'active'
+                                ? 'bg-gov-primary border-gov-accent-gold text-white'
                                 : 'bg-white border-gov-surface-border text-gov-text-secondary'
-                          }`}>
-                            <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
-                          </span>
-                          
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-gov-text-primary">{t.trackUnderReview}</span>
-                              {complaint.status !== 'submitted' && (
+                            }`}>
+                              <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
+                            </span>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-gov-text-primary">{t.trackSubmitted}</span>
                                 <span className="text-[10px] text-gov-text-secondary font-mono bg-gov-surface-border/50 px-2 py-0.5 rounded">{complaint.date}</span>
-                              )}
+                              </div>
+                              <p className="text-xs text-gov-text-secondary leading-relaxed">
+                                {isRtl ? 'تم استلام الشكاية وتوثيقها بمرجع البوابة الإلكترونية وتوجيهها آلياً للوزارة المعنية.' : 'La réclamation a été reçue, enregistrée avec sa référence et transmise automatiquement au ministère compétent.'}
+                              </p>
                             </div>
-                            <p className="text-xs text-gov-text-secondary leading-relaxed max-w-xl">
-                              {isRtl 
-                                ? 'الشكاية تخضع للمراجعة الإدارية والتحقيق في الوقائع من قبل اللجنة المختصة.' 
-                                : 'La réclamation est en cours de révision administrative et d\'analyse des faits par le service compétent.'}
-                            </p>
                           </div>
-                        </div>
 
-                        {/* Milestone 3: Resolved */}
-                        <div className="relative">
-                          {/* Circle Indicator */}
-                          <span className={`absolute top-1 -left-[32px] rtl:-left-auto rtl:-right-[32px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
-                            getStepStatus(3, complaint.status) === 'completed' || getStepStatus(3, complaint.status) === 'active'
-                              ? 'bg-gov-primary border-gov-accent-gold text-white'
-                              : 'bg-white border-gov-surface-border text-gov-text-secondary'
-                          }`}>
-                            <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
-                          </span>
-                          
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-gov-text-primary">{t.trackResolved}</span>
-                              {complaint.status === 'resolved' && (
-                                <span className="text-[10px] text-gov-text-secondary font-mono bg-gov-surface-border/50 px-2 py-0.5 rounded">{complaint.date}</span>
-                              )}
+                          {/* Milestone 2: Review */}
+                          <div className="relative">
+                            <span className={`absolute top-1 -left-[32px] rtl:-left-auto rtl:-right-[32px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
+                              getStepStatus(2, complaint.status) === 'completed'
+                                ? 'bg-gov-primary border-gov-accent-gold text-white'
+                                : getStepStatus(2, complaint.status) === 'active'
+                                  ? 'bg-gov-accent-gold border-gov-accent-gold text-white animate-pulse'
+                                  : 'bg-white border-gov-surface-border text-gov-text-secondary'
+                            }`}>
+                              <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
+                            </span>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-gov-text-primary">{t.trackUnderReview}</span>
+                                {complaint.status !== 'submitted' && (
+                                  <span className="text-[10px] text-gov-text-secondary font-mono bg-gov-surface-border/50 px-2 py-0.5 rounded">{complaint.date}</span>
+                                )}
+                              </div>
+                              <p className="text-xs text-gov-text-secondary leading-relaxed">
+                                {isRtl ? 'الشكاية تخضع للمراجعة الإدارية والتحقيق في الوقائع من قبل اللجنة المختصة.' : 'La réclamation est en cours de révision administrative et d\'analyse des faits par le service compétent.'}
+                              </p>
                             </div>
-                            <p className="text-xs text-gov-text-secondary leading-relaxed max-w-xl">
-                              {isRtl 
-                                ? 'تمت معالجة الشكاية وإصدار التوضيحات والقرارات اللازمة وإشعار المشتكي.' 
-                                : 'La réclamation a été traitée avec succès. Les explications et décisions requises ont été transmises au citoyen.'}
-                            </p>
                           </div>
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* QR Code Share Section */}
-                    <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-gov-surface-alt border border-gov-surface-border rounded-lg">
-                      <div className="shrink-0 flex flex-col items-center gap-2">
-                        <span className="text-[10px] uppercase tracking-widest font-bold text-gov-text-secondary">
-                          {isRtl ? 'امسح للتتبع' : 'Scanner pour suivre'}
-                        </span>
-                        <div className="p-2 bg-white border border-gov-surface-border rounded-lg shadow-sm">
-                          <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=4&data=${encodeURIComponent(
-                              `${typeof window !== 'undefined' ? window.location.origin : ''}/track?ref=${complaint.ref}`
-                            )}`}
-                            alt={`QR Code ${complaint.ref}`}
-                            width={120}
-                            height={120}
-                            className="rounded"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-2 text-center sm:text-left rtl:sm:text-right">
-                        <span className="text-xs font-bold text-gov-text-primary font-arabic">
-                          {isRtl ? 'شارك رابط التتبع' : 'Partager le lien de suivi'}
-                        </span>
-                        <p className="text-[11px] text-gov-text-secondary leading-relaxed max-w-xs">
-                          {isRtl
-                            ? 'امسح رمز QR هذا للوصول الفوري إلى صفحة تتبع هذه الشكاية من أي جهاز.'
-                            : 'Scannez ce QR code pour accéder directement au suivi de cette réclamation depuis n\'importe quel appareil.'}
-                        </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <code className="text-[10px] bg-white border border-gov-surface-border px-2 py-1 rounded font-mono text-gov-primary tracking-wide flex-1 truncate">
-                            {typeof window !== 'undefined' ? window.location.origin : ''}/track?ref={complaint.ref}
-                          </code>
-                          <button
-                            onClick={() => {
-                              const url = `${window.location.origin}/track?ref=${complaint.ref}`;
-                              navigator.clipboard.writeText(url);
-                            }}
-                            className="shrink-0 p-1.5 border border-gov-surface-border hover:border-gov-accent-gold/50 hover:bg-gov-accent-goldMuted rounded text-gov-text-secondary hover:text-gov-primary transition-colors"
-                            title={isRtl ? 'نسخ الرابط' : 'Copier le lien'}
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
-                            </svg>
-                          </button>
+                          {/* Milestone 3: Resolved */}
+                          <div className="relative">
+                            <span className={`absolute top-1 -left-[32px] rtl:-left-auto rtl:-right-[32px] w-5 h-5 rounded-full border-2 flex items-center justify-center z-10 ${
+                              getStepStatus(3, complaint.status) === 'completed' || getStepStatus(3, complaint.status) === 'active'
+                                ? 'bg-gov-primary border-gov-accent-gold text-white'
+                                : 'bg-white border-gov-surface-border text-gov-text-secondary'
+                            }`}>
+                              <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
+                            </span>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-gov-text-primary">{t.trackResolved}</span>
+                                {complaint.status === 'resolved' && (
+                                  <span className="text-[10px] text-gov-text-secondary font-mono bg-gov-surface-border/50 px-2 py-0.5 rounded">{complaint.date}</span>
+                                )}
+                              </div>
+                              <p className="text-xs text-gov-text-secondary leading-relaxed">
+                                {isRtl ? 'تمت معالجة الشكاية وإصدار التوضيحات والقرارات اللازمة وإشعار المشتكي.' : 'La réclamation a été traitée avec succès. Les explications et décisions requises ont été transmises au citoyen.'}
+                              </p>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
