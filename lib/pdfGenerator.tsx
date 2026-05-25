@@ -1,5 +1,5 @@
 import React from 'react';
-import { Page, Text, View, Document, StyleSheet, Font, renderToBuffer } from '@react-pdf/renderer';
+import { Page, Text, View, Document, StyleSheet, Font, renderToBuffer, Image } from '@react-pdf/renderer';
 import path from 'path';
 import { ArabicShaper } from 'arabic-persian-reshaper';
 
@@ -363,8 +363,10 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
             <Text style={s.headerTextSub}>{"Secrétariat Général"}</Text>
           </View>
           <View style={s.headerCenter}>
-            {/* Coat of arms placeholder represented by a decorative symbol */}
-            <Text style={{ fontSize: 28, textAlign: 'center', color: '#333' }}>*</Text>
+            <Image 
+              src={path.join(process.cwd(), 'backend', 'assets', 'minister logo.png')} 
+              style={{ width: 50, height: 50, objectFit: 'contain' }} 
+            />
           </View>
           <View style={s.headerRight}>
             <Text style={s.headerTextMain}>{ar('المملكة المغربية')}</Text>
