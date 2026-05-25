@@ -476,16 +476,16 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
                 </p>
               </div>
 
-              {/* Reference Display */}
-              <div className="w-full max-w-sm bg-gov-surface-alt border border-gov-surface-border rounded-lg p-4 flex flex-col items-center gap-2 mt-2">
+              {/* Reference Display + QR Code */}
+              <div className="w-full max-w-sm bg-gov-surface-alt border border-gov-surface-border rounded-lg p-4 flex flex-col items-center gap-3 mt-2">
                 <span className="text-xs text-gov-text-secondary font-medium tracking-wide uppercase">{t.compSuccessRef}</span>
                 <span className="text-xl font-extrabold text-gov-primary tracking-wider font-mono">{refNumber}</span>
                 <button 
                   onClick={copyToClipboard}
-                  className="mt-2 text-xs font-semibold text-gov-accent-gold hover:text-gov-accent-gold/80 transition-colors flex items-center gap-1.5"
+                  className="text-xs font-semibold text-gov-accent-gold hover:text-gov-accent-gold/80 transition-colors flex items-center gap-1.5"
                 >
                   {copySuccess ? (
-                    <span className="text-gov-primary">Copied!</span>
+                    <span className="text-gov-primary">{isRtl ? 'تم النسخ' : 'Copié !'}</span>
                   ) : (
                     <>
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -495,6 +495,29 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
                     </>
                   )}
                 </button>
+
+                {/* QR Code — encodes the tracking URL for this complaint */}
+                {refNumber && (
+                  <div className="flex flex-col items-center gap-2 pt-3 border-t border-gov-surface-border w-full">
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-gov-text-secondary">
+                      {isRtl ? 'امسح للتتبع' : 'Scanner pour suivre'}
+                    </span>
+                    <div className="p-2 bg-white border border-gov-surface-border rounded-lg shadow-sm">
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data=${encodeURIComponent(
+                          typeof window !== 'undefined'
+                            ? `${window.location.origin}/track?ref=${refNumber}`
+                            : `/track?ref=${refNumber}`
+                        )}`}
+                        alt={`QR Code – ${refNumber}`}
+                        width={140}
+                        height={140}
+                        className="rounded"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gov-text-secondary font-mono tracking-wide">{refNumber}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col w-full max-w-xs gap-3 mt-4">

@@ -376,6 +376,53 @@ export default function TrackPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* QR Code Share Section */}
+                    <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-gov-surface-alt border border-gov-surface-border rounded-lg">
+                      <div className="shrink-0 flex flex-col items-center gap-2">
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-gov-text-secondary">
+                          {isRtl ? 'امسح للتتبع' : 'Scanner pour suivre'}
+                        </span>
+                        <div className="p-2 bg-white border border-gov-surface-border rounded-lg shadow-sm">
+                          <img
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=4&data=${encodeURIComponent(
+                              `${typeof window !== 'undefined' ? window.location.origin : ''}/track?ref=${complaint.ref}`
+                            )}`}
+                            alt={`QR Code ${complaint.ref}`}
+                            width={120}
+                            height={120}
+                            className="rounded"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-2 text-center sm:text-left rtl:sm:text-right">
+                        <span className="text-xs font-bold text-gov-text-primary font-arabic">
+                          {isRtl ? 'شارك رابط التتبع' : 'Partager le lien de suivi'}
+                        </span>
+                        <p className="text-[11px] text-gov-text-secondary leading-relaxed max-w-xs">
+                          {isRtl
+                            ? 'امسح رمز QR هذا للوصول الفوري إلى صفحة تتبع هذه الشكاية من أي جهاز.'
+                            : 'Scannez ce QR code pour accéder directement au suivi de cette réclamation depuis n\'importe quel appareil.'}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <code className="text-[10px] bg-white border border-gov-surface-border px-2 py-1 rounded font-mono text-gov-primary tracking-wide flex-1 truncate">
+                            {typeof window !== 'undefined' ? window.location.origin : ''}/track?ref={complaint.ref}
+                          </code>
+                          <button
+                            onClick={() => {
+                              const url = `${window.location.origin}/track?ref=${complaint.ref}`;
+                              navigator.clipboard.writeText(url);
+                            }}
+                            className="shrink-0 p-1.5 border border-gov-surface-border hover:border-gov-accent-gold/50 hover:bg-gov-accent-goldMuted rounded text-gov-text-secondary hover:text-gov-primary transition-colors"
+                            title={isRtl ? 'نسخ الرابط' : 'Copier le lien'}
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center py-12 space-y-4 animate-scale-up">
