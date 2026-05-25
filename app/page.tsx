@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
 import Services from '../components/Services';
@@ -11,6 +12,7 @@ import TrackingModal from '../components/TrackingModal';
 import { Language } from '../lib/translations';
 
 export default function Home() {
+  const router = useRouter();
   const [lang, setLang] = useState<Language>('fr');
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
   const [isTrackOpen, setIsTrackOpen] = useState(false);
@@ -20,12 +22,19 @@ export default function Home() {
   useEffect(() => {
     setMounted(true);
     
+    // Admin access restriction
+    const userRole = sessionStorage.getItem('ecitizen_user_role');
+    if (userRole === 'admin') {
+      router.push('/admin');
+      return;
+    }
+    
     // Check if the user has a saved preference, otherwise default to French matching mockup
     const savedLang = localStorage.getItem('citizen_portal_lang') as Language;
     if (savedLang) {
       setLang(savedLang);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (mounted) {

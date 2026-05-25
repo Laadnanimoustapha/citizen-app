@@ -33,9 +33,14 @@ export default function LoginPage() {
         const result = await response.json();
         
         if (result.success) {
-          sessionStorage.setItem("ecitizen_user_role", result.role === 'admin' ? 'admin' : 'citizen');
+          const role = result.role === 'admin' ? 'admin' : 'citizen';
+          sessionStorage.setItem("ecitizen_user_role", role);
           sessionStorage.setItem("ecitizen_logged_in", "true");
-          router.push("/"); // Redirect to dashboard
+          if (role === 'admin') {
+            router.push("/admin");
+          } else {
+            router.push("/"); // Redirect to dashboard
+          }
         } else {
           throw new Error("Authentification échouée");
         }
