@@ -324,6 +324,22 @@ const s = StyleSheet.create({
     textAlign: 'right',
     lineHeight: 1.4,
   },
+  qrBlock: {
+    width: '34%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrLabel: {
+    fontSize: 6,
+    color: '#555555',
+    textAlign: 'center',
+    marginTop: 3,
+  },
+  qrLabelAr: {
+    fontSize: 6,
+    color: '#555555',
+    textAlign: 'center',
+  },
 });
 
 // Bilingual data row component matching the reference document layout
@@ -359,6 +375,22 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
     logoSrc = { data: logoBuffer, format: 'png' };
   } catch (e) {
     console.warn("Could not load minister-logo.png", e);
+  }
+
+  // Fetch QR code as buffer — encodes the /track?ref=... URL
+  let qrSrc: any = undefined;
+  try {
+    const appHost = data.appHost || 'https://citizen-app-three.vercel.app';
+    const trackingUrl = `${appHost}/track?ref=${data.referenceNumber}`;
+    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=80x80&margin=2&data=${encodeURIComponent(trackingUrl)}`;
+    const qrRes = await fetch(qrApiUrl);
+    if (qrRes.ok) {
+      const qrArrayBuffer = await qrRes.arrayBuffer();
+      const qrBuffer = Buffer.from(qrArrayBuffer);
+      qrSrc = { data: qrBuffer, format: 'png' };
+    }
+  } catch (e) {
+    console.warn("Could not fetch QR code:", e);
   }
 
   const doc = (
@@ -460,11 +492,15 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
               <Text style={[s.footerDateLabel, { marginTop: 2 }]}>{ar('تاريخ الإصدار :')}</Text>
             </View>
 
-            {/* Center: Official Stamp area */}
-            <View style={s.footerStampBlock}>
-              <Text style={s.footerStampTextAr}>{ar('المملكة المغربية')}</Text>
-              <Text style={s.footerStampTextAr}>{ar('وزارة الداخلية')}</Text>
-              <Text style={s.footerStampTextFr}>{"Ministère de l'Intérieur"}</Text>
+            {/* Center: QR Code for tracking */}
+            <View style={s.qrBlock}>
+              {qrSrc ? (
+                <Image src={qrSrc} style={{ width: 60, height: 60 }} />
+              ) : (
+                <Text style={{ fontSize: 7, textAlign: 'center', color: '#888' }}>[QR]</Text>
+              )}
+              <Text style={s.qrLabel}>{"Scanner pour suivre"}</Text>
+              <Text style={s.qrLabelAr}>{ar('امسح لمتابعة الشكاية')}</Text>
             </View>
 
             {/* Right: Electronic Signature */}

@@ -11,6 +11,7 @@ export async function POST(request: Request) {
     const referenceNumber = `CIT-2026-${randomId}`;
 
     // 2. Generate PDF using our pdfGenerator
+    const appHost = new URL(request.url).origin;
     const pdfBuffer = await generateComplaintPDFBuffer({
       fullName,
       cin,
@@ -19,7 +20,8 @@ export async function POST(request: Request) {
       compType,
       ministry,
       description,
-      referenceNumber
+      referenceNumber,
+      appHost,
     });
 
     const pdfBase64 = pdfBuffer.toString("base64");
