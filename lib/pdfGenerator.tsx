@@ -1,6 +1,7 @@
 import React from 'react';
 import { Page, Text, View, Document, StyleSheet, Font, renderToBuffer, Image } from '@react-pdf/renderer';
 import path from 'path';
+import fs from 'fs';
 import { ArabicShaper } from 'arabic-persian-reshaper';
 
 // On Vercel, public files are in process.cwd()/public
@@ -351,6 +352,15 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
   const timeStr = now.toTimeString().split(' ')[0];
   const fullDateStr = `${dateStr} ${timeStr}`;
 
+  let logoSrc: any = undefined;
+  try {
+    const logoPath = path.join(process.cwd(), 'public', 'minister-logo.png');
+    const logoBuffer = fs.readFileSync(logoPath);
+    logoSrc = { data: logoBuffer, format: 'png' };
+  } catch (e) {
+    console.warn("Could not load minister-logo.png", e);
+  }
+
   const doc = (
     <Document>
       <Page size="A4" style={s.page}>
@@ -363,10 +373,14 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
             <Text style={s.headerTextSub}>{"Secrétariat Général"}</Text>
           </View>
           <View style={s.headerCenter}>
-            <Image 
-              src={path.join(process.cwd(), 'public', 'minister logo.png')} 
-              style={{ width: 50, height: 50, objectFit: 'contain' }} 
-            />
+            {logoSrc ? (
+              <Image 
+                src={logoSrc} 
+                style={{ width: 50, height: 50, objectFit: 'contain' }} 
+              />
+            ) : (
+              <Text style={{ fontSize: 28, textAlign: 'center', color: '#333' }}>*</Text>
+            )}
           </View>
           <View style={s.headerRight}>
             <Text style={s.headerTextMain}>{ar('المملكة المغربية')}</Text>
