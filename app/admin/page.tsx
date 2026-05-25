@@ -35,7 +35,6 @@ export default function AdminPage() {
     review: 0,
     resolved: 0
   });
-
   // Query & Filters
   const [search, setSearch] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
@@ -47,6 +46,14 @@ export default function AdminPage() {
   const [attachmentsLoading, setAttachmentsLoading] = useState<boolean>(false);
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
   const [previewFile, setPreviewFile] = useState<{url: string, bottom: number, right: number, isImage: boolean} | null>(null);
+
+  // Pagination, Sorting, Bulk Updates
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [itemsPerPage] = useState<number>(10);
+  const [sortBy, setSortBy] = useState<string>("created_at");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkUpdating, setBulkUpdating] = useState<boolean>(false);
 
   useEffect(() => {
     // 1. Verify administrative access
@@ -105,6 +112,98 @@ export default function AdminPage() {
     }
   }, [isAdmin, selectedStatus, selectedMinistry]);
 
+  // Reset pagination on filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedIds([]);
+  }, [selectedStatus, selectedMinistry, search]);
+
+  // Client-side sorting
+  const sortedComplaints = React.useMemo(() => {
+    const sorted = [...complaints];
+    sorted.sort((a, b) => {
+      let valA: any = a[sortBy as keyof Complaint] || "";
+      let valB: any = b[sortBy as keyof Complaint] || "";
+
+      if (typeof valA === "string") {
+        return sortOrder === "asc"
+          ? valA.localeCompare(valB)
+          : valB.localeCompare(valA);
+      } else {
+        return sortOrder === "asc"
+          ? (valA > valB ? 1 : -1)
+          : (valB > valA ? 1 : -1);
+      }
+    });
+    return sorted;
+  }, [complaints, sortBy, sortOrder]);
+
+  // Client-side pagination
+  const paginatedComplaints = React.useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return sortedComplaints.slice(startIndex, startIndex + itemsPerPage);
+  }, [sortedComplaints, currentPage, itemsPerPage]);
+
+  const totalPages = Math.ceil(sortedComplaints.length / itemsPerPage);
+
+  const toggleSort = (field: string) => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(field);
+      setSortOrder("asc");
+    }
+  };
+
+  const handleExportCSV = () => {
+    const headers = isRtl
+      ? ["المرجع", "الاسم الكامل", "رقم التعريف", "نوع الطلب", "الإدارة المعنية", "تاريخ التقديم", "الحالة"]
+      : ["Référence", "Nom Complet", "CIN", "Type", "Administration", "Date", "Statut"];
+
+    const rows = sortedComplaints.map(item => [
+      item.reference_number,
+      item.full_name,
+      item.cin,
+      item.complaint_type,
+      item.ministry,
+      item.created_at,
+      item.status
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" 
+      + [headers.join(","), ...rows.map(e => e.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))].join("\n");
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `reclamations_export_${new Date().toISOString().slice(0,10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleBulkUpdateStatus = async (newStatus: string) => {
+    if (selectedIds.length === 0) return;
+    try {
+      setBulkUpdating(true);
+      await Promise.all(
+        selectedIds.map(id =>
+          fetch(`/api/admin/complaints/${id}/status`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: newStatus })
+          })
+        )
+      );
+      setSelectedIds([]);
+      fetchData();
+    } catch (error) {
+      console.error("Bulk update failed:", error);
+    } finally {
+      setBulkUpdating(false);
+    }
+  };
+
   // Fetch attachments when a complaint is opened
   useEffect(() => {
     const fetchAttachments = async () => {
@@ -155,6 +254,105 @@ export default function AdminPage() {
     } finally {
       setUpdatingStatus(false);
     }
+  };
+
+  const handlePrintComplaint = () => {
+    if (!selectedComplaint) return;
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+
+    const htmlContent = `
+      <html>
+        <head>
+          <title>${selectedComplaint.reference_number}</title>
+          <style>
+            body { font-family: system-ui, -apple-system, sans-serif; color: #1e293b; padding: 40px; direction: ${isRtl ? "rtl" : "ltr"}; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #854d0e; padding-bottom: 20px; margin-bottom: 30px; }
+            .title { color: #854d0e; margin: 0; font-size: 24px; font-weight: 800; }
+            .meta { font-size: 14px; color: #64748b; margin-top: 5px; }
+            .section { margin-bottom: 25px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; }
+            .section-title { font-size: 16px; font-weight: 700; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; margin-bottom: 15px; color: #854d0e; }
+            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 15px; }
+            .label { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; }
+            .value { font-size: 14px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+            .span-2 { grid-column: span 2; }
+            .desc { font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: #334155; }
+            .footer { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 50px; border-top: 1px solid #f1f5f9; padding-top: 15px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <h1 class="title">${isRtl ? "المملكة المغربية" : "Royaume du Maroc"}</h1>
+              <div class="meta">${isRtl ? "البوابة الوطنية للشكايات" : "Portail National des Réclamations"}</div>
+            </div>
+            <div>
+              <div style="font-weight: 800; color: #854d0e;">REF: ${selectedComplaint.reference_number}</div>
+              <div class="meta">${formattedDate(selectedComplaint.created_at)}</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">${adminT.citizenInfo}</div>
+            <div class="grid">
+              <div>
+                <div class="label">${adminT.colName}</div>
+                <div class="value">${selectedComplaint.full_name}</div>
+              </div>
+              <div>
+                <div class="label">${adminT.colCin}</div>
+                <div class="value">${selectedComplaint.cin}</div>
+              </div>
+              <div>
+                <div class="label">${isRtl ? "الهاتف" : "Téléphone"}</div>
+                <div class="value">${selectedComplaint.phone}</div>
+              </div>
+              <div>
+                <div class="label">${isRtl ? "البريد الإلكتروني" : "E-mail"}</div>
+                <div class="value">${selectedComplaint.email}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">${adminT.complaintInfo}</div>
+            <div class="grid">
+              <div>
+                <div class="label">${adminT.colType}</div>
+                <div class="value">${selectedComplaint.complaint_type}</div>
+              </div>
+              <div>
+                <div class="label">${adminT.colMinistry}</div>
+                <div class="value">
+                  ${selectedComplaint.ministry === "interior" ? (isRtl ? "الداخلية" : "Intérieur") : ""}
+                  ${selectedComplaint.ministry === "health" ? (isRtl ? "الصحة" : "Santé") : ""}
+                  ${selectedComplaint.ministry === "education" ? (isRtl ? "التربية" : "Éducation") : ""}
+                  ${selectedComplaint.ministry === "digital" ? (isRtl ? "الانتقال الرقمي" : "Transition") : ""}
+                </div>
+              </div>
+              <div class="span-2">
+                <div class="label">${adminT.description}</div>
+                <div class="desc">${selectedComplaint.description}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            ${isRtl ? "وثيقة رسمية مستخرجة من لوحة تحكم المواطن الإلكتروني" : "Document officiel extrait du Tableau de Bord E-Citizen"}
+          </div>
+
+          <script>
+            window.onload = function() {
+              window.print();
+              window.onafterprint = function() { window.close(); };
+            }
+          </script>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
   };
 
   const handleLogout = () => {
@@ -222,7 +420,12 @@ export default function AdminPage() {
     saveStatus: isRtl ? "حفظ التغييرات" : "Enregistrer",
     loggedAs: isRtl ? "مسؤول النظام" : "Admin Système",
     logout: isRtl ? "تسجيل الخروج" : "Se déconnecter",
-    viewDetails: isRtl ? "تفاصيل" : "Détails"
+    viewDetails: isRtl ? "تفاصيل" : "Détails",
+    exportCsv: isRtl ? "تصدير CSV" : "Exporter CSV",
+    prevPage: isRtl ? "السابق" : "Précédent",
+    nextPage: isRtl ? "التالي" : "Suivant",
+    pageOf: isRtl ? "من" : "sur",
+    bulkActions: isRtl ? "إجراءات جماعية" : "Actions groupées"
   };
 
   const formattedDate = (dateStr: string) => {
@@ -362,6 +565,18 @@ export default function AdminPage() {
           </form>
 
           <div className="w-full md:w-auto flex flex-wrap gap-3 items-center">
+            {/* CSV Exporter */}
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="bg-white hover:bg-gov-surface-alt border border-gov-surface-border text-gov-primary text-xs font-bold px-4 py-2.5 rounded-md shadow-sm transition-colors flex items-center gap-1.5"
+            >
+              <svg className="w-4 h-4 text-gov-accent-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>{adminT.exportCsv}</span>
+            </button>
+
             {/* Ministry Filter */}
             <div className="flex items-center gap-2">
               <label className="text-xs font-bold text-gov-text-secondary whitespace-nowrap">
@@ -404,12 +619,59 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+
+        {/* Dynamic Bulk Actions Bar */}
+        {selectedIds.length > 0 && (
+          <div className="mt-4 bg-gov-primary text-white border border-gov-accent-gold/30 rounded-lg p-4 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4 animate-scale-up">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <span className="bg-gov-accent-gold/20 text-gov-accent-gold px-2.5 py-1 rounded">
+                {selectedIds.length}
+              </span>
+              <span>{isRtl ? "شكايات محددة لتعديل جماعي" : "plaintes sélectionnées pour action groupée"}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleBulkUpdateStatus("submitted")}
+                disabled={bulkUpdating}
+                className="bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold px-3 py-2 rounded transition-colors"
+              >
+                {t.statusSubmitted}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkUpdateStatus("review")}
+                disabled={bulkUpdating}
+                className="bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold px-3 py-2 rounded transition-colors"
+              >
+                {t.statusReview}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkUpdateStatus("resolved")}
+                disabled={bulkUpdating}
+                className="bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold px-3 py-2 rounded transition-colors"
+              >
+                {t.statusResolved}
+              </button>
+              <span className="text-white/40">|</span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-[10px] font-bold text-gov-accent-gold hover:underline"
+              >
+                {isRtl ? "إلغاء التحديد" : "Annuler"}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Main Complaints List Table Section */}
       <section className="max-w-7xl mx-auto w-full px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
         {/* Table View */}
-        <div className="flex-1 bg-white border border-gov-surface-border rounded-lg shadow-sm overflow-hidden flex flex-col">
+        <div className="flex-1 bg-white border border-gov-surface-border rounded-lg shadow-sm overflow-hidden flex flex-col justify-between">
           {loading ? (
             <div className="flex-1 flex flex-col items-center justify-center p-12">
               <div className="w-10 h-10 border-4 border-gov-surface-border border-t-gov-primary rounded-full animate-spin"></div>
@@ -419,74 +681,258 @@ export default function AdminPage() {
               {adminT.noData}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse text-sm">
-                <thead>
-                  <tr className="bg-gov-surface-alt border-b border-gov-surface-border text-gov-text-secondary text-xs font-bold">
-                    <th className="py-3.5 px-4">{adminT.colRef}</th>
-                    <th className="py-3.5 px-4">{adminT.colName}</th>
-                    <th className="py-3.5 px-4">{adminT.colCin}</th>
-                    <th className="py-3.5 px-4">{adminT.colType}</th>
-                    <th className="py-3.5 px-4">{adminT.colMinistry}</th>
-                    <th className="py-3.5 px-4">{adminT.colDate}</th>
-                    <th className="py-3.5 px-4">{adminT.colStatus}</th>
-                    <th className="py-3.5 px-4 text-center"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gov-surface-border">
-                  {complaints.map((item) => (
-                    <tr
-                      key={item.id}
-                      onClick={() => setSelectedComplaint(item)}
-                      className={`hover:bg-gov-surface-hover cursor-pointer transition-colors ${
-                        selectedComplaint?.id === item.id ? "bg-gov-surface-hover/70" : ""
-                      }`}
-                    >
-                      <td className="py-3.5 px-4 font-sans font-bold text-xs text-gov-primary">
-                        {item.reference_number}
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-xs text-gov-primary">{item.full_name}</td>
-                      <td className="py-3.5 px-4 font-sans text-xs">{item.cin}</td>
-                      <td className="py-3.5 px-4 text-xs font-medium">{item.complaint_type}</td>
-                      <td className="py-3.5 px-4 text-xs">
-                        {item.ministry === "interior" && (isRtl ? "الداخلية" : "Intérieur")}
-                        {item.ministry === "health" && (isRtl ? "الصحة" : "Santé")}
-                        {item.ministry === "education" && (isRtl ? "التربية الوطنية" : "Éducation")}
-                        {item.ministry === "digital" && (isRtl ? "الانتقال الرقمي" : "Transition Num.")}
-                      </td>
-                      <td className="py-3.5 px-4 text-xs font-sans text-gov-text-secondary">
-                        {formattedDate(item.created_at)}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold ${
-                            item.status === "submitted"
-                              ? "bg-blue-100 text-blue-800"
-                              : item.status === "review"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-emerald-100 text-emerald-800"
-                          }`}
-                        >
-                          {item.status === "submitted" && t.statusSubmitted}
-                          {item.status === "review" && t.statusReview}
-                          {item.status === "resolved" && t.statusResolved}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedComplaint(item);
+            <div className="flex flex-col justify-between flex-1">
+              <div className="overflow-x-auto">
+                <table className="w-full text-right border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-gov-surface-alt border-b border-gov-surface-border text-gov-text-secondary text-xs font-bold">
+                      {/* Checkbox column */}
+                      <th className="py-3.5 px-4 text-center w-12">
+                        <input
+                          type="checkbox"
+                          checked={paginatedComplaints.length > 0 && paginatedComplaints.every(item => selectedIds.includes(item.id))}
+                          onChange={() => {
+                            const isAllSelected = paginatedComplaints.length > 0 && paginatedComplaints.every(item => selectedIds.includes(item.id));
+                            if (isAllSelected) {
+                              setSelectedIds(prev => prev.filter(id => !paginatedComplaints.some(item => item.id === id)));
+                            } else {
+                              const pageIds = paginatedComplaints.map(item => item.id);
+                              setSelectedIds(prev => Array.from(new Set([...prev, ...pageIds])));
+                            }
                           }}
-                          className="text-[11px] font-bold text-gov-primary hover:text-gov-accent-gold underline"
+                          className="w-4 h-4 text-gov-primary border-gov-surface-border rounded focus:ring-gov-accent-gold cursor-pointer"
+                        />
+                      </th>
+                      <th className="py-3.5 px-4 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("reference_number")}
+                          className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
                         >
-                          {adminT.viewDetails}
+                          <span>{adminT.colRef}</span>
+                          {sortBy === "reference_number" ? (
+                            sortOrder === "asc" ? " ▲" : " ▼"
+                          ) : " ↕"}
                         </button>
-                      </td>
+                      </th>
+                      <th className="py-3.5 px-4 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("full_name")}
+                          className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
+                        >
+                          <span>{adminT.colName}</span>
+                          {sortBy === "full_name" ? (
+                            sortOrder === "asc" ? " ▲" : " ▼"
+                          ) : " ↕"}
+                        </button>
+                      </th>
+                      <th className="py-3.5 px-4 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("cin")}
+                          className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
+                        >
+                          <span>{adminT.colCin}</span>
+                          {sortBy === "cin" ? (
+                            sortOrder === "asc" ? " ▲" : " ▼"
+                          ) : " ↕"}
+                        </button>
+                      </th>
+                      <th className="py-3.5 px-4 font-bold">{adminT.colType}</th>
+                      <th className="py-3.5 px-4 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("ministry")}
+                          className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
+                        >
+                          <span>{adminT.colMinistry}</span>
+                          {sortBy === "ministry" ? (
+                            sortOrder === "asc" ? " ▲" : " ▼"
+                          ) : " ↕"}
+                        </button>
+                      </th>
+                      <th className="py-3.5 px-4 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("created_at")}
+                          className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
+                        >
+                          <span>{adminT.colDate}</span>
+                          {sortBy === "created_at" ? (
+                            sortOrder === "asc" ? " ▲" : " ▼"
+                          ) : " ↕"}
+                        </button>
+                      </th>
+                      <th className="py-3.5 px-4 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("status")}
+                          className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
+                        >
+                          <span>{adminT.colStatus}</span>
+                          {sortBy === "status" ? (
+                            sortOrder === "asc" ? " ▲" : " ▼"
+                          ) : " ↕"}
+                        </button>
+                      </th>
+                      <th className="py-3.5 px-4 text-center"></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-gov-surface-border">
+                    {paginatedComplaints.map((item) => (
+                      <tr
+                        key={item.id}
+                        onClick={() => setSelectedComplaint(item)}
+                        className={`hover:bg-gov-surface-hover cursor-pointer transition-colors ${
+                          selectedComplaint?.id === item.id ? "bg-gov-surface-hover/70" : ""
+                        }`}
+                      >
+                        {/* Checkbox column */}
+                        <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.includes(item.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedIds(prev => [...prev, item.id]);
+                              } else {
+                                setSelectedIds(prev => prev.filter(id => id !== item.id));
+                              }
+                            }}
+                            className="w-4 h-4 text-gov-primary border-gov-surface-border rounded focus:ring-gov-accent-gold cursor-pointer"
+                          />
+                        </td>
+                        <td className="py-3.5 px-4 font-sans font-bold text-xs text-gov-primary">
+                          {item.reference_number}
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-xs text-gov-primary">{item.full_name}</td>
+                        <td className="py-3.5 px-4 font-sans text-xs">{item.cin}</td>
+                        <td className="py-3.5 px-4 text-xs font-medium">{item.complaint_type}</td>
+                        <td className="py-3.5 px-4 text-xs">
+                          {item.ministry === "interior" && (isRtl ? "الداخلية" : "Intérieur")}
+                          {item.ministry === "health" && (isRtl ? "الصحة" : "Santé")}
+                          {item.ministry === "education" && (isRtl ? "التربية الوطنية" : "Éducation")}
+                          {item.ministry === "digital" && (isRtl ? "الانتقال الرقمي" : "Transition Num.")}
+                        </td>
+                        <td className="py-3.5 px-4 text-xs font-sans text-gov-text-secondary">
+                          {formattedDate(item.created_at)}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold ${
+                              item.status === "submitted"
+                                ? "bg-blue-100 text-blue-800"
+                                : item.status === "review"
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-emerald-100 text-emerald-800"
+                            }`}
+                          >
+                            {item.status === "submitted" && t.statusSubmitted}
+                            {item.status === "review" && t.statusReview}
+                            {item.status === "resolved" && t.statusResolved}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedComplaint(item);
+                            }}
+                            className="text-[11px] font-bold text-gov-primary hover:text-gov-accent-gold underline animate-none"
+                          >
+                            {adminT.viewDetails}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="bg-gov-surface-alt border-t border-gov-surface-border px-4 py-3 flex items-center justify-between sm:px-6">
+                  <div className="flex-1 flex justify-between sm:hidden">
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                      className="relative inline-flex items-center px-4 py-2 border border-gov-surface-border text-xs font-bold rounded-md bg-white text-gov-primary hover:bg-gov-surface-hover disabled:opacity-50 transition-colors"
+                    >
+                      {adminT.prevPage}
+                    </button>
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      className="ml-3 relative inline-flex items-center px-4 py-2 border border-gov-surface-border text-xs font-bold rounded-md bg-white text-gov-primary hover:bg-gov-surface-hover disabled:opacity-50 transition-colors"
+                    >
+                      {adminT.nextPage}
+                    </button>
+                  </div>
+                  <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs text-gov-text-secondary font-bold">
+                        {isRtl ? (
+                          <>
+                            يظهر <span className="font-sans font-black text-gov-primary">{(currentPage - 1) * itemsPerPage + 1}</span> إلى{" "}
+                            <span className="font-sans font-black text-gov-primary">
+                              {Math.min(currentPage * itemsPerPage, sortedComplaints.length)}
+                            </span>{" "}
+                            من أصل <span className="font-sans font-black text-gov-primary">{sortedComplaints.length}</span> شكايات
+                          </>
+                        ) : (
+                          <>
+                            Affichage de <span className="font-sans font-black text-gov-primary">{(currentPage - 1) * itemsPerPage + 1}</span> à{" "}
+                            <span className="font-sans font-black text-gov-primary">
+                              {Math.min(currentPage * itemsPerPage, sortedComplaints.length)}
+                            </span>{" "}
+                            sur <span className="font-sans font-black text-gov-primary">{sortedComplaints.length}</span> réclamations
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <div>
+                      <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                          disabled={currentPage === 1}
+                          className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gov-surface-border bg-white text-xs font-bold text-gov-text-secondary hover:bg-gov-surface-hover disabled:opacity-50 transition-colors"
+                        >
+                          <span className="sr-only">Previous</span>
+                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                          </svg>
+                        </button>
+                        
+                        {Array.from({ length: totalPages }).map((_, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setCurrentPage(idx + 1)}
+                            className={`relative inline-flex items-center px-3 py-1.5 border text-xs font-black font-sans transition-colors ${
+                              currentPage === idx + 1
+                                ? "z-10 bg-gov-primary border-gov-primary text-white"
+                                : "bg-white border-gov-surface-border text-gov-text-secondary hover:bg-gov-surface-hover"
+                            }`}
+                          >
+                            {idx + 1}
+                          </button>
+                        ))}
+
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                          disabled={currentPage === totalPages}
+                          className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gov-surface-border bg-white text-xs font-bold text-gov-text-secondary hover:bg-gov-surface-hover disabled:opacity-50 transition-colors"
+                        >
+                          <span className="sr-only">Next</span>
+                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        </button>
+                      </nav>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -496,14 +942,26 @@ export default function AdminPage() {
           <div className="w-full lg:w-96 bg-white border border-gov-surface-border rounded-lg shadow-sm p-6 flex flex-col gap-6 animate-scale-up">
             <div className="flex justify-between items-center border-b border-gov-surface-border pb-3">
               <h2 className="text-base font-black text-gov-primary">{adminT.drawerTitle}</h2>
-              <button
-                onClick={() => setSelectedComplaint(null)}
-                className="text-gov-text-secondary hover:text-gov-primary transition-colors"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrintComplaint}
+                  title={isRtl ? "طباعة" : "Imprimer"}
+                  className="text-gov-text-secondary hover:text-gov-accent-gold transition-colors p-1.5 rounded-md hover:bg-gov-surface-alt"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => setSelectedComplaint(null)}
+                  className="text-gov-text-secondary hover:text-gov-primary transition-colors p-1.5 rounded-md hover:bg-gov-surface-alt"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 flex flex-col gap-5 overflow-y-auto max-h-[500px] lg:max-h-[600px] pr-1">
