@@ -46,7 +46,7 @@ export default function AdminPage() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [attachmentsLoading, setAttachmentsLoading] = useState<boolean>(false);
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
-  const [previewFile, setPreviewFile] = useState<{url: string, top: number, right: number, isImage: boolean} | null>(null);
+  const [previewFile, setPreviewFile] = useState<{url: string, bottom: number, right: number, isImage: boolean} | null>(null);
 
   useEffect(() => {
     // 1. Verify administrative access
@@ -596,7 +596,7 @@ export default function AdminPage() {
                         const isImage = attach.file_name.toLowerCase().match(/\.(jpeg|jpg|gif|png|webp)$/i) != null;
                         setPreviewFile({
                           url: attach.file_url,
-                          top: rect.top,
+                          bottom: window.innerHeight - rect.bottom,
                           right: window.innerWidth - rect.left + 15,
                           isImage
                         });
@@ -683,7 +683,7 @@ export default function AdminPage() {
         <div 
           className="fixed z-[100] bg-white border border-gov-surface-border rounded-lg shadow-2xl overflow-hidden pointer-events-none transition-opacity animate-in fade-in duration-200"
           style={{ 
-            top: `${previewFile.top}px`, 
+            bottom: `${previewFile.bottom}px`, 
             right: `${previewFile.right}px`,
             width: '240px',
             height: '240px'
@@ -692,11 +692,12 @@ export default function AdminPage() {
           {previewFile.isImage ? (
             <img src={previewFile.url} alt="Aperçu" className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full bg-gray-50 flex items-center justify-center">
-              <iframe 
-                src={`${previewFile.url}#toolbar=0&navpanes=0&view=FitH`} 
-                className="w-full h-full border-0 pointer-events-none" 
-              />
+            <div className="w-full h-full bg-gov-surface-alt flex flex-col items-center justify-center text-gov-primary">
+              <svg className="w-16 h-16 mb-3 text-red-600/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <span className="text-sm font-bold">Fichier PDF</span>
+              <span className="text-[10px] text-gov-text-secondary mt-1">Cliquer pour ouvrir</span>
             </div>
           )}
         </div>
