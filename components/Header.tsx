@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { translations, Language } from '../lib/translations';
 
 interface HeaderProps {
@@ -11,10 +12,26 @@ interface HeaderProps {
 }
 
 export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: HeaderProps) {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  const isActive = (path: string) => {
+    if (path === '/') return pathname === '/';
+    return pathname.startsWith(path);
+  };
+
+  const navLinkClass = (path: string) =>
+    isActive(path)
+      ? 'text-gov-primary border-b-2 border-gov-accent-gold pb-1 font-bold'
+      : 'hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary';
+
+  const mobileNavLinkClass = (path: string) =>
+    isActive(path)
+      ? 'block py-2 px-3 bg-gov-surface-hover rounded text-gov-primary font-bold text-sm border-l-2 border-gov-accent-gold'
+      : 'block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium';
 
   useEffect(() => {
     setIsLoggedIn(sessionStorage.getItem("ecitizen_logged_in") === "true");
@@ -108,19 +125,18 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
             </div>
           </a>
 
-          {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center gap-7 text-sm font-semibold text-gov-text-secondary font-arabic">
-            <a href="/" className="text-gov-primary border-b-2 border-gov-primary pb-1 font-bold">{t.home}</a>
-            <a href="/#services" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.services}</a>
-            <a href="/track" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.trackComplaint}</a>
-            <a href="/faq" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
-            <a href="/guide" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
+          <div className="hidden lg:flex items-center gap-7 text-sm font-semibold font-arabic">
+            <a href="/" className={navLinkClass('/')}>{t.home}</a>
+            <a href="/#services" className={isActive('/') ? 'hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary' : 'hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary'}>{t.services}</a>
+            <a href="/track" className={navLinkClass('/track')}>{t.trackComplaint}</a>
+            <a href="/faq" className={navLinkClass('/faq')}>{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
+            <a href="/guide" className={navLinkClass('/guide')}>{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
             {isAdmin && (
-              <a href="/admin" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-accent-gold">
+              <a href="/admin" className={navLinkClass('/admin') + ' text-gov-accent-gold'}>
                 {isRtl ? 'لوحة التحكم' : 'Tableau de bord'}
               </a>
             )}
-            <a href="#" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all">{t.contact}</a>
+            <a href="#" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary">{t.contact}</a>
           </div>
 
           {/* Action Buttons */}
@@ -184,20 +200,20 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-3 border-t border-gov-surface-border pt-3.5 space-y-2 animate-scale-up font-arabic">
-            <a href="/" className="block py-2 px-3 bg-gov-surface-hover/70 rounded text-gov-primary font-bold text-sm">{t.home}</a>
+          <div className="lg:hidden mt-3 border-t border-gov-surface-border pt-3.5 space-y-1 animate-scale-up font-arabic">
+            <a href="/" className={mobileNavLinkClass('/')}>{t.home}</a>
             <a href="/#services" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{t.services}</a>
-            <a 
+            <a
               href="/track"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium"
+              className={mobileNavLinkClass('/track')}
             >
               {t.trackComplaint}
             </a>
-            <a href="/faq" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
-            <a href="/guide" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
+            <a href="/faq" onClick={() => setMobileMenuOpen(false)} className={mobileNavLinkClass('/faq')}>{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
+            <a href="/guide" onClick={() => setMobileMenuOpen(false)} className={mobileNavLinkClass('/guide')}>{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
             {isAdmin && (
-              <a href="/admin" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-accent-gold font-bold text-sm">
+              <a href="/admin" onClick={() => setMobileMenuOpen(false)} className={mobileNavLinkClass('/admin') + ' text-gov-accent-gold'}>
                 {isRtl ? 'لوحة التحكم' : 'Tableau de bord'}
               </a>
             )}
