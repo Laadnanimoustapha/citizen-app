@@ -1,6 +1,10 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getGoogleClientId, getGoogleClientSecret } from "@/lib/googleOAuth";
+import {
+  getGoogleClientId,
+  getGoogleClientSecret,
+  getGoogleRedirectUri,
+} from "@/lib/googleOAuth";
 
 export const runtime = "nodejs";
 
@@ -12,7 +16,7 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const mode = requestUrl.searchParams.get("mode") === "admin" ? "admin" : "citizen";
   const origin = requestUrl.origin;
-  const redirectUri = `${origin}/api/auth/google/callback`;
+  const redirectUri = getGoogleRedirectUri(origin);
 
   if (!clientId || !clientSecret) {
     return NextResponse.redirect(`${origin}/login?google_error=config`);

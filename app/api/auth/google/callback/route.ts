@@ -3,6 +3,7 @@ import {
   createGoogleSession,
   getGoogleClientId,
   getGoogleClientSecret,
+  getGoogleRedirectUri,
   getGoogleRole,
 } from "@/lib/googleOAuth";
 
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const redirectUri = `${origin}/api/auth/google/callback`;
+    const redirectUri = getGoogleRedirectUri(origin);
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: {

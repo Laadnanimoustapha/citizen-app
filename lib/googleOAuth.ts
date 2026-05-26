@@ -26,6 +26,41 @@ export function getGoogleClientSecret() {
   return cleanEnv(process.env.GOOGLE_CLIENT_SECRET || process.env.Client_secret);
 }
 
+function getConfiguredBaseUrl() {
+  const rawBaseUrl = cleanEnv(
+    process.env.GOOGLE_APP_URL ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.APP_URL ||
+      process.env.NEXTAUTH_URL ||
+      process.env.AUTH_URL
+  );
+
+  if (!rawBaseUrl) {
+    return "";
+  }
+
+  const baseUrl = /^https?:\/\//i.test(rawBaseUrl) ? rawBaseUrl : `https://${rawBaseUrl}`;
+
+  try {
+    return new URL(baseUrl).origin;
+  } catch {
+    return rawBaseUrl.replace(/\/+$/, "");
+  }
+}
+
+export function getGoogleRedirectUri(requestOrigin: string) {
+  const explicitRedirectUri = cleanEnv(process.env.GOOGLE_REDIRECT_URI);
+
+  if (explicitRedirectUri) {
+    return explicitRedirectUri;
+  }
+
+  const configuredBaseUrl = getConfiguredBaseUrl();
+  const origin = configuredBaseUrl || requestOrigin;
+
+  return `${origin.replace(/\/+$/, "")}/api/auth/google/callback`;
+}
+
 export function getGoogleSessionSecret() {
   return cleanEnv(
     process.env.GOOGLE_SESSION_SECRET ||
