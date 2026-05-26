@@ -43,9 +43,6 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
           }`}
         ></div>
         
-        {/* Extra Bottom Overlay to blend with the border */}
-        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#FAF8F2] to-transparent"></div>
-        
         {/* Gold Border Highlight on the Edge of the Photo Section */}
         <div 
           className={`absolute top-0 bottom-0 w-1 bg-gradient-to-b from-gov-accent-gold via-gov-accent-gold/40 to-transparent z-10 ${
