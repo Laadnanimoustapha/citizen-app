@@ -135,7 +135,6 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
                 {isRtl ? 'لوحة التحكم' : 'Tableau de bord'}
               </a>
             )}
-            <a href="#" className="hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary">{t.contact}</a>
           </div>
 
           {/* Action Buttons */}
@@ -215,7 +214,6 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
                 {isRtl ? 'لوحة التحكم' : 'Tableau de bord'}
               </a>
             )}
-            <a href="#" className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{t.contact}</a>
             <button 
               onClick={toggleLanguage}
               className="w-full text-right block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-primary text-sm font-bold flex items-center gap-1.5"
