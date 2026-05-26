@@ -34,14 +34,27 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
           className="w-full h-full object-cover object-center"
         />
         
-        {/* Dynamic Gradient Mask to create a seamless linear gradient transition/collision between sections */}
-        <div 
-          className={`absolute inset-0 z-10 pointer-events-none ${
-            isRtl
-              ? 'bg-gradient-to-l from-[#FAF8F2] via-gov-accent-goldMuted to-transparent'
-              : 'bg-gradient-to-r from-[#FAF8F2] via-gov-accent-goldMuted to-transparent'
+        {/* Curved gold separator between the section background and hero image */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 120 580"
+          preserveAspectRatio="none"
+          className={`absolute top-0 bottom-0 h-full w-28 z-10 pointer-events-none ${
+            isRtl ? 'right-0 -scale-x-100' : 'left-0'
           }`}
-        ></div>
+        >
+          <path
+            d="M0 0 H36 C105 90 10 245 50 580 H0 Z"
+            fill="#FAF8F2"
+          />
+          <path
+            d="M36 -8 C105 90 10 245 50 588"
+            fill="none"
+            stroke="#D4AF37"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </svg>
       </div>
 
       {/* Main Grid Container */}
