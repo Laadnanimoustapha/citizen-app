@@ -34,7 +34,14 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
           className="w-full h-full object-cover object-center"
         />
         
-        {/* Removed Dynamic Gradient Masks as per user request to remove blur */}
+        {/* Dynamic Gradient Mask to create a seamless linear gradient transition/collision between sections */}
+        <div 
+          className={`absolute inset-0 z-10 pointer-events-none ${
+            isRtl 
+              ? 'bg-gradient-to-l from-[#FAF8F2] via-[#FAF8F2]/40 to-transparent' 
+              : 'bg-gradient-to-r from-[#FAF8F2] via-[#FAF8F2]/40 to-transparent'
+          }`}
+        ></div>
         
         {/* Extra Bottom Overlay to blend with the border */}
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#FAF8F2] to-transparent"></div>
