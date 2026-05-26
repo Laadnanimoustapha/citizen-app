@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Building2, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import "./login.css";
@@ -13,14 +13,63 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loginMode, setLoginMode] = useState<LoginMode>("citizen");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
-  const [googleNotice, setGoogleNotice] = useState(false);
 
   const isAdminMode = loginMode === "admin";
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const googleStatus = params.get("google");
+    const googleError = params.get("google_error");
+
+    if (!googleStatus && !googleError) {
+      return;
+    }
+
+    window.history.replaceState({}, "", "/login");
+
+    if (googleError) {
+      const messages: Record<string, string> = {
+        admin: "Ce compte Google n'est pas autorise pour l'espace administrateur.",
+        config: "La connexion Google n'est pas encore configuree correctement.",
+        denied: "La connexion Google a ete annulee.",
+        profile: "Impossible de verifier le profil Google.",
+        state: "La session Google a expire. Veuillez reessayer.",
+        token: "Google n'a pas pu valider cette connexion.",
+      };
+
+      setError(messages[googleError] || "La connexion Google a echoue.");
+      return;
+    }
+
+    if (googleStatus === "complete") {
+      setGoogleLoading(true);
+      setError("");
+
+      fetch("/api/auth/google/session", { cache: "no-store" })
+        .then(async (response) => {
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error("La session Google a expire. Veuillez reessayer.");
+          }
+
+          const role = result.role === "admin" ? "admin" : "citizen";
+          sessionStorage.setItem("ecitizen_user_role", role);
+          sessionStorage.setItem("ecitizen_logged_in", "true");
+          router.replace(role === "admin" ? "/admin" : "/");
+        })
+        .catch((err) => {
+          const message = err instanceof Error ? err.message : "La connexion Google a echoue.";
+          setError(message);
+        })
+        .finally(() => setGoogleLoading(false));
+    }
+  }, [router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setGoogleNotice(false);
 
     if (!username || !password) {
       setError("Veuillez renseigner votre adresse e-mail et votre mot de passe.");
@@ -68,7 +117,8 @@ export default function LoginPage() {
 
   const handleGoogleLogin = () => {
     setError("");
-    setGoogleNotice(true);
+    setGoogleLoading(true);
+    window.location.href = `/api/auth/google?mode=${isAdminMode ? "admin" : "citizen"}`;
   };
 
   return (
@@ -133,7 +183,6 @@ export default function LoginPage() {
               onClick={() => {
                 setLoginMode("citizen");
                 setError("");
-                setGoogleNotice(false);
               }}
             >
               <UserRound aria-hidden="true" />
@@ -147,7 +196,6 @@ export default function LoginPage() {
               onClick={() => {
                 setLoginMode("admin");
                 setError("");
-                setGoogleNotice(false);
               }}
             >
               <Building2 aria-hidden="true" />
@@ -155,16 +203,15 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <button type="button" className="google-login-btn" onClick={handleGoogleLogin}>
+          <button
+            type="button"
+            className="google-login-btn"
+            onClick={handleGoogleLogin}
+            disabled={googleLoading || loading}
+          >
             <span aria-hidden="true" className="google-mark">G</span>
-            Continuer avec Google
+            {googleLoading ? "Redirection Google..." : "Continuer avec Google"}
           </button>
-
-          {googleNotice && (
-            <p className="login-notice">
-              La liaison Google est affichee comme option. Elle necessite la configuration OAuth cote serveur avant activation.
-            </p>
-          )}
 
           <div className="login-separator">
             <span>ou utilisez vos identifiants</span>
@@ -205,7 +252,7 @@ export default function LoginPage() {
 
             {error && <p className="login-error">{error}</p>}
 
-            <button type="submit" className="btn-submit" disabled={loading}>
+            <button type="submit" className="btn-submit" disabled={loading || googleLoading}>
               {loading
                 ? "Verification en cours..."
                 : isAdminMode

@@ -6,7 +6,7 @@ export async function GET(
 ) {
   try {
     const { id } = params;
-    const backendUrl = process.env.HF_BACKEND_URL || "https://dfifa-stage-backend.hf.space";
+    const backendUrl = process.env.HF_BACKEND_URL;
     const attachmentsUrl = `${backendUrl}/admin/complaints/${id}/attachments`;
 
     const response = await fetch(attachmentsUrl, {

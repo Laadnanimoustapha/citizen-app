@@ -8,7 +8,7 @@ export async function PUT(
     const { id } = params;
     const { status } = await request.json();
 
-    const backendUrl = process.env.HF_BACKEND_URL || "https://dfifa-stage-backend.hf.space";
+    const backendUrl = process.env.HF_BACKEND_URL;
     const statusUrl = `${backendUrl}/admin/complaints/${id}/status`;
 
     const response = await fetch(statusUrl, {

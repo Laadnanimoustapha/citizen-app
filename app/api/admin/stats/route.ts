@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    const backendUrl = process.env.HF_BACKEND_URL || "https://dfifa-stage-backend.hf.space";
+    const backendUrl = process.env.HF_BACKEND_URL;
     const statsUrl = `${backendUrl}/admin/stats`;
 
     const response = await fetch(statsUrl, {

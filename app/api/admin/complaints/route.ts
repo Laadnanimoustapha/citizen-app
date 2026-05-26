@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     const search = searchParams.get("search") || "";
     const ministry = searchParams.get("ministry") || "";
 
-    const backendUrl = process.env.HF_BACKEND_URL || "https://dfifa-stage-backend.hf.space";
+    const backendUrl = process.env.HF_BACKEND_URL;
     
     const queryParams = new URLSearchParams();
     if (status) queryParams.append("status_filter", status);
