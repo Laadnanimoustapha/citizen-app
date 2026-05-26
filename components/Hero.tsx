@@ -36,18 +36,10 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
         
         {/* Dynamic Gradient Mask to create a seamless linear gradient transition/collision between sections */}
         <div 
-          className={`absolute inset-0 z-10 pointer-events-none ${
-            isRtl 
-              ? 'bg-gradient-to-l from-[#FAF8F2] via-[#FAF8F2]/40 to-transparent' 
-              : 'bg-gradient-to-r from-[#FAF8F2] via-[#FAF8F2]/40 to-transparent'
-          }`}
-        ></div>
-        
-        {/* Gold Border Highlight on the Edge of the Photo Section */}
-        <div 
-          className={`absolute top-0 bottom-0 w-1 bg-gradient-to-b from-gov-accent-gold via-gov-accent-gold/40 to-transparent z-10 ${
-            isRtl ? 'right-0' : 'left-0'
-          }`}
+          className="absolute inset-0 z-10 pointer-events-none"
+          style={{
+            background: `linear-gradient(to ${isRtl ? 'left' : 'right'}, #FAF8F2 0%, rgba(250, 248, 242, 0.86) 18%, rgba(250, 248, 242, 0.42) 36%, transparent 64%)`,
+          }}
         ></div>
       </div>
 
