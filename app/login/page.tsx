@@ -2,107 +2,219 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, Building2, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import "./login.css";
+
+type LoginMode = "citizen" | "admin";
 
 export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [loginMode, setLoginMode] = useState<LoginMode>("citizen");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
+  const [googleNotice, setGoogleNotice] = useState(false);
+
+  const isAdminMode = loginMode === "admin";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username && password) {
-      setLoading(true);
-      setError(false);
+    setGoogleNotice(false);
 
-      try {
-        const response = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ email: username, password })
-        });
+    if (!username || !password) {
+      setError("Veuillez renseigner votre adresse e-mail et votre mot de passe.");
+      return;
+    }
 
-        if (!response.ok) {
-          throw new Error("Identifiants incorrects");
-        }
+    setLoading(true);
+    setError("");
 
-        const result = await response.json();
-        
-        if (result.success) {
-          const role = result.role === 'admin' ? 'admin' : 'citizen';
-          sessionStorage.setItem("ecitizen_user_role", role);
-          sessionStorage.setItem("ecitizen_logged_in", "true");
-          if (role === 'admin') {
-            router.push("/admin");
-          } else {
-            router.push("/"); // Redirect to dashboard
-          }
-        } else {
-          throw new Error("Authentification échouée");
-        }
-      } catch (err) {
-        console.error("Login error:", err);
-        setError(true);
-      } finally {
-        setLoading(false);
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email: username, password })
+      });
+
+      if (!response.ok) {
+        throw new Error("Identifiants incorrects");
       }
-    } else {
-      setError(true);
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error("Authentification echouee");
+      }
+
+      const role = result.role === "admin" ? "admin" : "citizen";
+
+      if (isAdminMode && role !== "admin") {
+        throw new Error("Ce compte ne dispose pas d'un acces administrateur.");
+      }
+
+      sessionStorage.setItem("ecitizen_user_role", role);
+      sessionStorage.setItem("ecitizen_logged_in", "true");
+      router.push(role === "admin" ? "/admin" : "/");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Identifiants incorrects";
+      setError(message);
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleGoogleLogin = () => {
+    setError("");
+    setGoogleNotice(true);
+  };
 
   return (
-    <div className="login-page-wrapper">
-      <div className="login-container">
-        <div className="login-header">
-          <h1>تسجيل الدخول</h1>
-          <p>البوابة الرسمية للشكايات</p>
-          <div className="login-divider"></div>
-        </div>
+    <main className="login-page-wrapper">
+      <section className="login-shell" aria-label="E-CITIZEN login">
+        <aside className="login-brand-panel">
+          <a href="/" className="login-back-link">
+            <ArrowLeft className="login-back-icon" aria-hidden="true" />
+            Retour au portail
+          </a>
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="username">
-              اسم المستخدم
-            </label>
-            <input
-              className="form-input"
-              type="text"
-              id="username"
-              placeholder="أدخل اسم المستخدم"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
+          <div className="login-brand-mark">
+            <img src="/logo.png" alt="E-CITIZEN" />
           </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="password">
-              كلمة المرور
-            </label>
-            <input
-              className="form-input"
-              type="password"
-              id="password"
-              placeholder="أدخل كلمة المرور"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {error && <p className="error-msg visible">بيانات الدخول غير صحيحة</p>}
+          <div className="login-brand-copy">
+            <span className="login-kicker">Plateforme officielle</span>
+            <h1>E-CITIZEN</h1>
+            <p>
+              Accedez a votre espace securise pour suivre vos reclamations,
+              consulter vos reponses officielles et gerer les dossiers autorises.
+            </p>
           </div>
 
-          <button type="submit" className="btn-submit" disabled={loading}>
-            {loading ? "جاري التحقق..." : "دخول"}
+          <div className="login-assurance-list">
+            <div>
+              <ShieldCheck aria-hidden="true" />
+              <span>Acces protege</span>
+            </div>
+            <div>
+              <LockKeyhole aria-hidden="true" />
+              <span>Donnees confidentielles</span>
+            </div>
+            <div>
+              <Building2 aria-hidden="true" />
+              <span>Espace citoyen et administration</span>
+            </div>
+          </div>
+        </aside>
+
+        <section className="login-card" aria-labelledby="login-title">
+          <div className="login-card-header">
+            <span className="login-card-eyebrow">
+              {isAdminMode ? "Espace administration" : "Espace citoyen"}
+            </span>
+            <h2 id="login-title">
+              {isAdminMode ? "Connexion administrateur" : "Connexion au portail"}
+            </h2>
+            <p>
+              {isAdminMode
+                ? "Utilisez vos identifiants autorises pour acceder au tableau de bord."
+                : "Connectez-vous pour retrouver vos services et suivre vos demandes."}
+            </p>
+          </div>
+
+          <div className="login-mode-switch" role="tablist" aria-label="Type de connexion">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isAdminMode}
+              className={!isAdminMode ? "is-active" : ""}
+              onClick={() => {
+                setLoginMode("citizen");
+                setError("");
+                setGoogleNotice(false);
+              }}
+            >
+              <UserRound aria-hidden="true" />
+              Citoyen
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isAdminMode}
+              className={isAdminMode ? "is-active" : ""}
+              onClick={() => {
+                setLoginMode("admin");
+                setError("");
+                setGoogleNotice(false);
+              }}
+            >
+              <Building2 aria-hidden="true" />
+              Admin
+            </button>
+          </div>
+
+          <button type="button" className="google-login-btn" onClick={handleGoogleLogin}>
+            <span aria-hidden="true" className="google-mark">G</span>
+            Continuer avec Google
           </button>
-        </form>
-      </div>
-    </div>
+
+          {googleNotice && (
+            <p className="login-notice">
+              La liaison Google est affichee comme option. Elle necessite la configuration OAuth cote serveur avant activation.
+            </p>
+          )}
+
+          <div className="login-separator">
+            <span>ou utilisez vos identifiants</span>
+          </div>
+
+          <form onSubmit={handleSubmit} className="login-form">
+            <div className="login-field">
+              <label htmlFor="username">Adresse e-mail</label>
+              <div className="login-input-wrap">
+                <UserRound aria-hidden="true" />
+                <input
+                  type="email"
+                  id="username"
+                  placeholder={isAdminMode ? "admin@citizen.gov.ma" : "nom@exemple.ma"}
+                  autoComplete="email"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="password">Mot de passe</label>
+              <div className="login-input-wrap">
+                <LockKeyhole aria-hidden="true" />
+                <input
+                  type="password"
+                  id="password"
+                  placeholder="Entrez votre mot de passe"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {error && <p className="login-error">{error}</p>}
+
+            <button type="submit" className="btn-submit" disabled={loading}>
+              {loading
+                ? "Verification en cours..."
+                : isAdminMode
+                  ? "Acceder au tableau de bord"
+                  : "Se connecter"}
+            </button>
+          </form>
+        </section>
+      </section>
+    </main>
   );
 }
-
