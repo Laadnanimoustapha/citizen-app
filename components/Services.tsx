@@ -52,7 +52,7 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
             <div className="absolute left-0 right-0 top-0 h-1 bg-gov-accent-gold"></div>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white shadow-md">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-white">
                   <PenLine className="h-6 w-6" strokeWidth={2} />
                 </div>
                 <span className="text-xs font-black text-gov-accent-gold">01</span>
@@ -79,7 +79,7 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
             <div className="absolute left-0 right-0 top-0 h-1 bg-gov-accent-gold"></div>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gov-accent-goldMuted text-gov-primary">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-gov-primary">
                   <Search className="h-6 w-6" strokeWidth={2} />
                 </div>
                 <span className="text-xs font-black text-gov-accent-gold">02</span>
@@ -106,7 +106,7 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
             <div className="absolute left-0 right-0 top-0 h-1 bg-gov-navy"></div>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gov-navy text-white shadow-md shadow-gov-navy/10">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-gov-navy">
                   <MessageCircle className="h-6 w-6" strokeWidth={2} />
                 </div>
                 <span className="text-xs font-black text-gov-navy">03</span>
@@ -133,7 +133,7 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
             <div className="absolute left-0 right-0 top-0 h-1 bg-gov-primary"></div>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gov-primary text-white shadow-md shadow-gov-primary/10">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-gov-primary">
                   <Building2 className="h-6 w-6" strokeWidth={2} />
                 </div>
                 <span className="text-xs font-black text-gov-primary">04</span>
