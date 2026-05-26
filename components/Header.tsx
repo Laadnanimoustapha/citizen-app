@@ -127,7 +127,6 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
 
           <div className="hidden lg:flex items-center gap-7 text-sm font-semibold font-arabic">
             <a href="/" className={navLinkClass('/')}>{t.home}</a>
-            <a href="/#services" className={isActive('/') ? 'hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary' : 'hover:text-gov-primary hover:border-b-2 hover:border-gov-accent-gold pb-1 transition-all text-gov-text-secondary'}>{t.services}</a>
             <a href="/track" className={navLinkClass('/track')}>{t.trackComplaint}</a>
             <a href="/faq" className={navLinkClass('/faq')}>{isRtl ? 'الاسئلة الشائعة' : 'FAQ'}</a>
             <a href="/guide" className={navLinkClass('/guide')}>{isRtl ? 'دليل الاستخدام' : 'Guide'}</a>
@@ -202,7 +201,6 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
         {mobileMenuOpen && (
           <div className="lg:hidden mt-3 border-t border-gov-surface-border pt-3.5 space-y-1 animate-scale-up font-arabic">
             <a href="/" className={mobileNavLinkClass('/')}>{t.home}</a>
-            <a href="/#services" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-3 hover:bg-gov-surface-hover rounded text-gov-text-primary text-sm font-medium">{t.services}</a>
             <a
               href="/track"
               onClick={() => setMobileMenuOpen(false)}
