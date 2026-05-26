@@ -75,19 +75,19 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
             </button>
           </article>
 
-          <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-surface-border bg-white p-6 shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:border-gov-accent-gold/45 hover:shadow-panel">
+          <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-primary-dark bg-gov-primary p-6 text-gov-text-inverse shadow-panel transition-all duration-300 hover:-translate-y-1">
             <div className="absolute left-0 right-0 top-0 h-1 bg-gov-accent-gold"></div>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-gov-primary">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-white">
                   <Search className="h-6 w-6" strokeWidth={2} />
                 </div>
                 <span className="text-xs font-black text-gov-accent-gold">02</span>
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-lg font-black leading-snug text-gov-primary font-arabic">{t.srvTrackTitle}</h3>
-                <p className="text-sm font-medium leading-relaxed text-gov-text-secondary">
+                <h3 className="text-lg font-black leading-snug font-arabic">{t.srvTrackTitle}</h3>
+                <p className="text-sm font-medium leading-relaxed text-white/80">
                   {t.srvTrackDesc}
                 </p>
               </div>
@@ -95,7 +95,7 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
 
             <Link
               href="/track"
-              className="mt-8 inline-flex items-center justify-between gap-3 border-t border-gov-surface-border pt-4 text-sm font-black text-gov-primary transition-colors hover:text-gov-primary-hover font-arabic"
+              className="mt-8 inline-flex items-center justify-between gap-3 rounded-md bg-white px-4 py-3 text-sm font-black text-gov-primary shadow-sm transition-all duration-200 hover:bg-[#F5F0E6] font-arabic"
             >
               <span>{t.srvTrackBtn}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" strokeWidth={2.4} />
@@ -130,13 +130,13 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
           </article>
 
           <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-surface-border bg-white p-6 shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:border-gov-accent-gold/45 hover:shadow-panel">
-            <div className="absolute left-0 right-0 top-0 h-1 bg-gov-primary"></div>
+            <div className="absolute left-0 right-0 top-0 h-1 bg-gov-navy"></div>
             <div className="space-y-6">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-gov-primary">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center text-gov-navy">
                   <Building2 className="h-6 w-6" strokeWidth={2} />
                 </div>
-                <span className="text-xs font-black text-gov-primary">04</span>
+                <span className="text-xs font-black text-gov-navy">04</span>
               </div>
 
               <div className="space-y-3">
