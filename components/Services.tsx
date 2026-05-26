@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Building2, CheckCircle2, MessageCircle, PenLine, Search } from 'lucide-react';
+import { ArrowRight, Building2, MessageCircle, PenLine, Search } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 
 interface ServicesProps {
@@ -18,151 +18,147 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
   return (
     <section
       id="services"
-      className="relative overflow-hidden border-y border-gov-surface-border bg-white px-6 py-14 md:py-20"
+      className="relative overflow-hidden border-y border-gov-surface-border bg-[#FAF8F2] px-6 py-14 md:py-20"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      <div className="absolute inset-x-0 top-0 h-24 bg-[#FAF8F2] pointer-events-none"></div>
+      <div className="absolute inset-0 bg-zellige-pattern bg-repeat opacity-[0.025] pointer-events-none"></div>
 
-      <div className="relative z-10 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-          <div className="space-y-6">
+      <div className="relative z-10 max-w-7xl mx-auto space-y-10">
+        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 rounded border border-gov-accent-gold/40 bg-gov-accent-goldMuted px-3 py-1 text-[11px] font-black uppercase tracking-wider text-gov-primary font-arabic">
               <span className="h-1.5 w-1.5 rounded-full bg-gov-accent-gold"></span>
               {t.services}
             </div>
-
-            <div className="space-y-3">
-              <h2 className="max-w-xl text-2xl sm:text-3xl lg:text-4xl font-black leading-tight text-gov-primary font-arabic">
-                {t.servicesTitle}
-              </h2>
-              <p className="max-w-lg text-sm sm:text-base font-medium leading-relaxed text-gov-text-secondary font-arabic">
-                {t.servicesSubtitle}
-              </p>
-            </div>
-
-            <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="flex items-center gap-2 border-t-2 border-gov-accent-gold pt-3 text-sm font-black text-gov-primary font-arabic">
-                <CheckCircle2 className="h-4 w-4 text-gov-accent-gold" strokeWidth={2.4} />
-                <span>{t.valSecuredTitle}</span>
-              </div>
-              <div className="flex items-center gap-2 border-t-2 border-gov-accent-gold/60 pt-3 text-sm font-black text-gov-primary font-arabic">
-                <CheckCircle2 className="h-4 w-4 text-gov-accent-gold" strokeWidth={2.4} />
-                <span>{t.valFastTitle}</span>
-              </div>
-              <div className="flex items-center gap-2 border-t-2 border-gov-accent-gold/35 pt-3 text-sm font-black text-gov-primary font-arabic">
-                <CheckCircle2 className="h-4 w-4 text-gov-accent-gold" strokeWidth={2.4} />
-                <span>{t.valTransparentTitle}</span>
-              </div>
-            </div>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-tight text-gov-primary font-arabic">
+              {t.servicesTitle}
+            </h2>
+            <p className="text-sm sm:text-base font-medium leading-relaxed text-gov-text-secondary font-arabic">
+              {t.servicesSubtitle}
+            </p>
           </div>
 
-          <div className="overflow-hidden border-y border-gov-surface-border bg-[#FAF8F2]">
-            <div className="grid grid-cols-[4px_1fr] border-b border-gov-surface-border bg-white">
-              <div className="bg-gov-accent-gold"></div>
-              <button
-                onClick={onOpenComplaint}
-                className="group flex w-full items-center gap-4 px-5 py-5 text-left transition-colors hover:bg-[#FAF8F2] rtl:text-right"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-gov-primary text-white shadow-sm">
-                  <PenLine className="h-5 w-5" strokeWidth={2.2} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-base font-black leading-snug text-gov-primary font-arabic">
-                    {t.srvFileTitle}
-                  </span>
-                  <span className="mt-1 block text-sm font-medium leading-relaxed text-gov-text-secondary">
-                    {t.srvFileDesc}
-                  </span>
-                </span>
-                <span className="hidden shrink-0 items-center gap-2 text-sm font-black text-gov-primary font-arabic sm:inline-flex">
-                  {t.srvFileBtn}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" strokeWidth={2.4} />
-                </span>
-              </button>
+          <div className="hidden md:flex items-center gap-3 border-b-2 border-gov-accent-gold pb-2 text-xs font-bold text-gov-primary font-arabic">
+            <span>{t.valSecuredTitle}</span>
+            <span className="h-1 w-1 rounded-full bg-gov-accent-gold"></span>
+            <span>{t.valFastTitle}</span>
+            <span className="h-1 w-1 rounded-full bg-gov-accent-gold"></span>
+            <span>{t.valTransparentTitle}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-primary-dark bg-gov-primary p-6 text-gov-text-inverse shadow-panel transition-all duration-300 hover:-translate-y-1">
+            <div className="absolute left-0 right-0 top-0 h-1 bg-gov-accent-gold"></div>
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white shadow-md">
+                  <PenLine className="h-6 w-6" strokeWidth={2} />
+                </div>
+                <span className="text-xs font-black text-gov-accent-gold">01</span>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-xl font-black leading-snug font-arabic">{t.srvFileTitle}</h3>
+                <p className="text-sm font-medium leading-relaxed text-white/80">
+                  {t.srvFileDesc}
+                </p>
+              </div>
             </div>
 
-            <ServiceLink
+            <button
+              onClick={onOpenComplaint}
+              className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-3 text-sm font-black text-gov-primary shadow-sm transition-all duration-200 hover:bg-[#F5F0E6] font-arabic"
+            >
+              <span>{t.srvFileBtn}</span>
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={2.4} />
+            </button>
+          </article>
+
+          <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-surface-border bg-white p-6 shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:border-gov-accent-gold/45 hover:shadow-panel">
+            <div className="absolute left-0 right-0 top-0 h-1 bg-gov-accent-gold"></div>
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gov-accent-goldMuted text-gov-primary">
+                  <Search className="h-6 w-6" strokeWidth={2} />
+                </div>
+                <span className="text-xs font-black text-gov-accent-gold">02</span>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-lg font-black leading-snug text-gov-primary font-arabic">{t.srvTrackTitle}</h3>
+                <p className="text-sm font-medium leading-relaxed text-gov-text-secondary">
+                  {t.srvTrackDesc}
+                </p>
+              </div>
+            </div>
+
+            <Link
               href="/track"
-              icon={<Search className="h-5 w-5" strokeWidth={2.2} />}
-              title={t.srvTrackTitle}
-              description={t.srvTrackDesc}
-              action={t.srvTrackBtn}
-              accent="gold"
-            />
+              className="mt-8 inline-flex items-center justify-between gap-3 border-t border-gov-surface-border pt-4 text-sm font-black text-gov-primary transition-colors hover:text-gov-primary-hover font-arabic"
+            >
+              <span>{t.srvTrackBtn}</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" strokeWidth={2.4} />
+            </Link>
+          </article>
 
-            <ServiceLink
+          <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-surface-border bg-white p-6 shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:border-gov-accent-gold/45 hover:shadow-panel">
+            <div className="absolute left-0 right-0 top-0 h-1 bg-gov-navy"></div>
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gov-navy text-white shadow-md shadow-gov-navy/10">
+                  <MessageCircle className="h-6 w-6" strokeWidth={2} />
+                </div>
+                <span className="text-xs font-black text-gov-navy">03</span>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-lg font-black leading-snug text-gov-primary font-arabic">{t.srvRespTitle}</h3>
+                <p className="text-sm font-medium leading-relaxed text-gov-text-secondary">
+                  {t.srvRespDesc}
+                </p>
+              </div>
+            </div>
+
+            <a
               href="/faq"
-              icon={<MessageCircle className="h-5 w-5" strokeWidth={2.2} />}
-              title={t.srvRespTitle}
-              description={t.srvRespDesc}
-              action={t.srvRespBtn}
-              accent="navy"
-            />
+              className="mt-8 inline-flex items-center justify-between gap-3 border-t border-gov-surface-border pt-4 text-sm font-black text-gov-primary transition-colors hover:text-gov-primary-hover font-arabic"
+            >
+              <span>{t.srvRespBtn}</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" strokeWidth={2.4} />
+            </a>
+          </article>
 
-            <ServiceLink
+          <article className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-lg border border-gov-surface-border bg-white p-6 shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:border-gov-accent-gold/45 hover:shadow-panel">
+            <div className="absolute left-0 right-0 top-0 h-1 bg-gov-primary"></div>
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gov-primary text-white shadow-md shadow-gov-primary/10">
+                  <Building2 className="h-6 w-6" strokeWidth={2} />
+                </div>
+                <span className="text-xs font-black text-gov-primary">04</span>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-lg font-black leading-snug text-gov-primary font-arabic">{t.srvPubTitle}</h3>
+                <p className="text-sm font-medium leading-relaxed text-gov-text-secondary">
+                  {t.srvPubDesc}
+                </p>
+              </div>
+            </div>
+
+            <a
               href="https://www.service-public.ma"
-              icon={<Building2 className="h-5 w-5" strokeWidth={2.2} />}
-              title={t.srvPubTitle}
-              description={t.srvPubDesc}
-              action={t.srvPubBtn}
-              accent="green"
-              external
-            />
-          </div>
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-flex items-center justify-between gap-3 border-t border-gov-surface-border pt-4 text-sm font-black text-gov-primary transition-colors hover:text-gov-primary-hover font-arabic"
+            >
+              <span>{t.srvPubBtn}</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" strokeWidth={2.4} />
+            </a>
+          </article>
         </div>
       </div>
     </section>
-  );
-}
-
-interface ServiceLinkProps {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  action: string;
-  accent: 'gold' | 'navy' | 'green';
-  external?: boolean;
-}
-
-function ServiceLink({ href, icon, title, description, action, accent, external }: ServiceLinkProps) {
-  const accentClass = {
-    gold: 'bg-gov-accent-gold',
-    navy: 'bg-gov-navy',
-    green: 'bg-gov-primary',
-  }[accent];
-
-  const iconClass = {
-    gold: 'bg-gov-accent-goldMuted text-gov-primary',
-    navy: 'bg-gov-navy text-white',
-    green: 'bg-gov-primary text-white',
-  }[accent];
-
-  return (
-    <div className="grid grid-cols-[4px_1fr] border-b border-gov-surface-border last:border-b-0">
-      <div className={accentClass}></div>
-      <Link
-        href={href}
-        target={external ? '_blank' : undefined}
-        rel={external ? 'noopener noreferrer' : undefined}
-        className="group flex items-center gap-4 px-5 py-5 transition-colors hover:bg-white"
-      >
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md shadow-sm ${iconClass}`}>
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-black leading-snug text-gov-primary font-arabic">
-            {title}
-          </span>
-          <span className="mt-1 block text-sm font-medium leading-relaxed text-gov-text-secondary">
-            {description}
-          </span>
-        </span>
-        <span className="hidden shrink-0 items-center gap-2 text-sm font-black text-gov-primary font-arabic sm:inline-flex">
-          {action}
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" strokeWidth={2.4} />
-        </span>
-      </Link>
-    </div>
   );
 }
