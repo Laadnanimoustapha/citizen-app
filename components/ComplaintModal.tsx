@@ -98,7 +98,13 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
       });
 
       if (!response.ok) {
-        throw new Error("Le serveur a retourné une erreur de validation");
+        // Read the actual backend error so we can show it
+        let serverError = `Erreur serveur (${response.status})`;
+        try {
+          const errJson = await response.json();
+          serverError = errJson.error || errJson.detail || serverError;
+        } catch {}
+        throw new Error(serverError);
       }
 
       const result = await response.json();
@@ -115,7 +121,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
       }
     } catch (err: any) {
       console.error(err);
-      alert(lang === 'ar' ? "حدث خطأ أثناء إرسال الشكاية. يرجى المحاولة مرة أخرى." : "Une erreur est survenue lors de la soumission de la plainte. Veuillez réessayer.");
+      alert(err.message || (lang === 'ar' ? "حدث خطأ أثناء إرسال الشكاية. يرجى المحاولة مرة أخرى." : "Une erreur est survenue lors de la soumission de la plainte. Veuillez réessayer."));
       setSubmitting(false);
     }
   };
