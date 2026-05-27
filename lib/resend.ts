@@ -4,10 +4,23 @@
  */
 
 const RESEND_API_URL = "https://api.resend.com/emails";
-// Resend requires a verified domain for custom senders.
-// Until ecitizen.gov.ma is verified in the Resend dashboard,
-// use the shared Resend sandbox sender (works with any destination).
-const FROM_ADDRESS = "E-CITIZEN <onboarding@resend.dev>";
+
+/**
+ * FROM address resolution:
+ * - Set RESEND_FROM_EMAIL in Vercel env vars once your domain is verified on resend.com/domains
+ * - Example value: "E-CITIZEN <noreply@yourdomain.com>"
+ * - Without a verified domain, onboarding@resend.dev ONLY delivers to the Resend account owner.
+ */
+function getFromAddress(): string {
+  const fromEnv = process.env.RESEND_FROM_EMAIL;
+  if (fromEnv) return fromEnv;
+  console.warn(
+    "[Resend] RESEND_FROM_EMAIL is not set. Using sandbox sender onboarding@resend.dev — " +
+    "emails will ONLY be delivered to the Resend account owner email. " +
+    "Set RESEND_FROM_EMAIL to a verified domain address to send to any recipient."
+  );
+  return "E-CITIZEN <onboarding@resend.dev>";
+}
 
 export interface EmailAttachment {
   filename: string;
@@ -35,7 +48,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
   }
 
   const body: Record<string, unknown> = {
-    from: FROM_ADDRESS,
+    from: getFromAddress(),
     to: [options.to],
     subject: options.subject,
     html: options.html,
