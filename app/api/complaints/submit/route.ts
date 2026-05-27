@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     if (result.success) {
       result.pdfBase64 = pdfBase64;
 
-      // 4. Send confirmation email with PDF attachment — fire-and-forget, never blocks the response
+      // 4. Send confirmation email with PDF attachment
       const submittedAt = new Date().toLocaleDateString("fr-MA", {
         day: "2-digit",
         month: "long",
@@ -77,26 +77,34 @@ export async function POST(request: Request) {
         timeZone: "Africa/Casablanca",
       });
 
-      sendEmail({
-        to: email,
-        subject: `Confirmation de reclamation — ${referenceNumber}`,
-        html: buildComplaintConfirmationEmail({
-          fullName,
-          referenceNumber,
-          compType,
-          ministry,
-          submittedAt,
-        }),
-        attachments: [
-          {
-            filename: `recepisse_${referenceNumber}.pdf`,
-            content: pdfBase64,
-          },
-        ],
-      }).catch((err) => {
-        // Log but never surface to the client — the dossier is already recorded
-        console.error("[Resend] Failed to send confirmation email:", err);
-      });
+      try {
+        const emailSent = await sendEmail({
+          to: email,
+          subject: `Confirmation de reclamation — ${referenceNumber}`,
+          html: buildComplaintConfirmationEmail({
+            fullName,
+            referenceNumber,
+            compType,
+            ministry,
+            submittedAt,
+          }),
+          attachments: [
+            {
+              filename: `recepisse_${referenceNumber}.pdf`,
+              content: pdfBase64,
+            },
+          ],
+        });
+
+        if (!emailSent) {
+          console.warn(
+            `[Submit] Complaint ${referenceNumber} saved but confirmation email failed for ${email}.`
+          );
+        }
+      } catch (emailErr) {
+        // Never block the response — the dossier is already recorded
+        console.error("[Submit] Unexpected email error:", emailErr);
+      }
     }
 
     return NextResponse.json(result);

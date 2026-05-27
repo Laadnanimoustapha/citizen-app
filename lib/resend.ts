@@ -4,7 +4,10 @@
  */
 
 const RESEND_API_URL = "https://api.resend.com/emails";
-const FROM_ADDRESS = "E-CITIZEN <noreply@ecitizen.gov.ma>";
+// Resend requires a verified domain for custom senders.
+// Until ecitizen.gov.ma is verified in the Resend dashboard,
+// use the shared Resend sandbox sender (works with any destination).
+const FROM_ADDRESS = "E-CITIZEN <onboarding@resend.dev>";
 
 export interface EmailAttachment {
   filename: string;
@@ -57,9 +60,14 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
 
     if (!response.ok) {
       const errorBody = await response.text();
-      console.error(`[Resend] API error ${response.status}:`, errorBody);
+      console.error(
+        `[Resend] API error — HTTP ${response.status} — body: ${errorBody}`
+      );
       return false;
     }
+
+    const successBody = await response.json().catch(() => ({}));
+    console.log("[Resend] Email sent successfully. ID:", (successBody as any).id ?? "unknown");
 
     return true;
   } catch (err) {
