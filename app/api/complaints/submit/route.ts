@@ -56,8 +56,18 @@ export async function POST(request: Request) {
 
     if (!response.ok) {
       const errorText = await response.text();
+      // Log the full detail so it appears in Vercel function logs
+      console.error(
+        `[Submit] Backend rejected — HTTP ${response.status} — url: ${submitUrl} — body: ${errorText}`
+      );
+      // Parse FastAPI validation detail if available
+      let detail = errorText;
+      try {
+        const parsed = JSON.parse(errorText);
+        detail = JSON.stringify(parsed?.detail ?? parsed, null, 2);
+      } catch {}
       return NextResponse.json(
-        { success: false, error: `Backend error: ${errorText}` },
+        { success: false, error: `Validation error (${response.status}): ${detail}` },
         { status: response.status }
       );
     }
