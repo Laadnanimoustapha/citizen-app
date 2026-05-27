@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateComplaintPDFBuffer } from "../../../../lib/pdfGenerator";
+import { sendEmail } from "../../../../lib/resend";
+import { buildComplaintConfirmationEmail } from "../../../../lib/emailTemplates";
 
 export async function POST(request: Request) {
   try {
@@ -41,17 +43,15 @@ export async function POST(request: Request) {
       referenceNumber,
       pdf: {
         name: `plainte_${referenceNumber}.pdf`,
-        base64: pdfBase64
+        base64: pdfBase64,
       },
-      files: files || []
+      files: files || [],
     };
 
     const response = await fetch(submitUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -63,9 +63,42 @@ export async function POST(request: Request) {
     }
 
     const result = await response.json();
+
     if (result.success) {
       result.pdfBase64 = pdfBase64;
+
+      // 4. Send confirmation email with PDF attachment — fire-and-forget, never blocks the response
+      const submittedAt = new Date().toLocaleDateString("fr-MA", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Africa/Casablanca",
+      });
+
+      sendEmail({
+        to: email,
+        subject: `Confirmation de reclamation — ${referenceNumber}`,
+        html: buildComplaintConfirmationEmail({
+          fullName,
+          referenceNumber,
+          compType,
+          ministry,
+          submittedAt,
+        }),
+        attachments: [
+          {
+            filename: `recepisse_${referenceNumber}.pdf`,
+            content: pdfBase64,
+          },
+        ],
+      }).catch((err) => {
+        // Log but never surface to the client — the dossier is already recorded
+        console.error("[Resend] Failed to send confirmation email:", err);
+      });
     }
+
     return NextResponse.json(result);
   } catch (error: any) {
     console.error("Next.js submit handler failed:", error);
