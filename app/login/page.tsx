@@ -203,19 +203,23 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <button
-            type="button"
-            className="google-login-btn"
-            onClick={handleGoogleLogin}
-            disabled={googleLoading || loading}
-          >
-            <span aria-hidden="true" className="google-mark">G</span>
-            {googleLoading ? "Redirection Google..." : "Continuer avec Google"}
-          </button>
+          {!isAdminMode && (
+            <>
+              <button
+                type="button"
+                className="google-login-btn"
+                onClick={handleGoogleLogin}
+                disabled={googleLoading || loading}
+              >
+                <span aria-hidden="true" className="google-mark">G</span>
+                {googleLoading ? "Redirection Google..." : "Continuer avec Google"}
+              </button>
 
-          <div className="login-separator">
-            <span>ou utilisez vos identifiants</span>
-          </div>
+              <div className="login-separator">
+                <span>ou utilisez vos identifiants</span>
+              </div>
+            </>
+          )}
 
           <form onSubmit={handleSubmit} className="login-form">
             <div className="login-field">
@@ -225,7 +229,7 @@ export default function LoginPage() {
                 <input
                   type="email"
                   id="username"
-                  placeholder={isAdminMode ? "admin@citizen.gov.ma" : "nom@exemple.ma"}
+                  placeholder={isAdminMode ? "admin@citizen.gov.ma" : "voter email"}
                   autoComplete="email"
                   required
                   value={username}
