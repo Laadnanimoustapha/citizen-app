@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateComplaintPDFBuffer } from "../../../../lib/pdfGenerator";
-import { sendEmail } from "../../../../lib/resend";
+import { sendEmail } from "../../../../lib/mailer";
 import { buildComplaintConfirmationEmail } from "../../../../lib/emailTemplates";
 
 export async function POST(request: Request) {
