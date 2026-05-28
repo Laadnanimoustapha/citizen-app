@@ -5,7 +5,6 @@ import {
   buildComplaintStatusUpdateEmail,
   buildComplaintResolvedEmail
 } from "@/lib/emailTemplates";
-import { generateResolutionPDFBuffer } from "@/lib/pdfGenerator";
 
 export async function PUT(
   request: Request,
@@ -40,18 +39,24 @@ export async function PUT(
 
     const result = await response.json();
 
-    // If backend status update succeeded, handle email notifications
+    // Fire email notification after returning – do NOT await PDF generation
+    // inside the request to avoid Vercel function timeout.
     if (result.success) {
-      try {
-        const pool = getPool();
-        const [rows]: any = await pool.execute(
-          "SELECT reference_number, full_name, cin, phone, email, complaint_type, ministry, description FROM complaints WHERE id = ?",
-          [id]
-        );
-        const complaint = rows[0];
+      // Run email dispatch asynchronously so it never blocks the HTTP response
+      (async () => {
+        try {
+          const pool = getPool();
+          const [rows]: any = await pool.execute(
+            "SELECT reference_number, full_name, email FROM complaints WHERE id = ?",
+            [id]
+          );
+          const complaint = rows[0];
 
-        if (complaint && complaint.email) {
-          const appHost = new URL(request.url).origin;
+          if (!complaint || !complaint.email) {
+            console.warn("[Status] No complaint or email found for id:", id);
+            return;
+          }
+
           const nowStr = new Date().toLocaleDateString("fr-MA", {
             day: "2-digit",
             month: "long",
@@ -62,37 +67,20 @@ export async function PUT(
           });
 
           if (status === "review") {
-            // Send status change email
             const emailHtml = buildComplaintStatusUpdateEmail({
               fullName: complaint.full_name,
               referenceNumber: complaint.reference_number,
               status: "review",
               updatedAt: nowStr
             });
-
-            await sendEmail({
+            const sent = await sendEmail({
               to: complaint.email,
               subject: `Mise a jour de votre reclamation — ${complaint.reference_number}`,
               html: emailHtml
             });
-          } else if (status === "resolved") {
-            // Generate resolution PDF
-            const pdfBuffer = await generateResolutionPDFBuffer({
-              fullName: complaint.full_name,
-              cin: complaint.cin,
-              phone: complaint.phone,
-              email: complaint.email,
-              compType: complaint.complaint_type,
-              ministry: complaint.ministry,
-              description: complaint.description,
-              referenceNumber: complaint.reference_number,
-              resolutionDetails: resolutionDetails || "Traitee et cloturee par l'administration.",
-              signatory: signatory || "Administration Generale",
-              resolvedAt: nowStr.split(" à")[0],
-              appHost
-            });
+            console.log("[Status] Review email sent:", sent, "to:", complaint.email);
 
-            // Send resolved email with attachment
+          } else if (status === "resolved") {
             const emailHtml = buildComplaintResolvedEmail({
               fullName: complaint.full_name,
               referenceNumber: complaint.reference_number,
@@ -100,23 +88,18 @@ export async function PUT(
               signatory: signatory || "Administration Generale",
               resolvedAt: nowStr
             });
-
-            await sendEmail({
+            const sent = await sendEmail({
               to: complaint.email,
               subject: `Resolution de votre reclamation — ${complaint.reference_number}`,
-              html: emailHtml,
-              attachments: [
-                {
-                  filename: `decision_cloture_${complaint.reference_number}.pdf`,
-                  content: pdfBuffer.toString("base64")
-                }
-              ]
+              html: emailHtml
+              // PDF omitted here — citizen downloads it directly from /track page
             });
+            console.log("[Status] Resolved email sent:", sent, "to:", complaint.email);
           }
+        } catch (err) {
+          console.error("[Status] Email notification failed:", err);
         }
-      } catch (err) {
-        console.error("Failed to process status update email notification:", err);
-      }
+      })();
     }
 
     return NextResponse.json(result);
