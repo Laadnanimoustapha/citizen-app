@@ -413,10 +413,43 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
     query = "UPDATE complaints SET status = %s, resolution_details = %s, signatory = %s WHERE id = %s"
     try:
         execute_query(query, (req.status, req.resolution_details, req.signatory, complaint_id))
-        return {"success": True, "message": "Status updated successfully"}
+        
+        # Fetch updated complaint details to return for email processing
+        fetch_query = "SELECT id, reference_number, full_name, cin, phone, email, complaint_type, ministry, description, status, resolution_details, signatory FROM complaints WHERE id = %s"
+        complaint_data = execute_query(fetch_query, (complaint_id,), is_select=True)
+        
+        response_data = {"success": True, "message": "Status updated successfully"}
+        if complaint_data:
+            response_data["complaint"] = complaint_data[0]
+            
+        return response_data
     except Exception as e:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to update complaint status: {str(e)}"
         )
+
+@app.get("/internal/complaints/{ref}")
+def internal_track_complaint(ref: str, request: Request):
+    """
+    Internal endpoint to fetch full complaint details (including PII) for PDF generation.
+    Protected by a simple authorization header matching the Next.js backend token.
+    """
+    auth = request.headers.get("Authorization")
+    internal_token = os.environ.get("HF_READ_TKEN", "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")
+    
+    if auth != f"Bearer {internal_token}":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    query = """
+        SELECT reference_number, full_name, cin, phone, email,
+               complaint_type, ministry, description, status,
+               resolution_details, signatory
+        FROM complaints WHERE reference_number = %s
+    """
+    result = execute_query(query, (ref,), is_select=True)
+    if not result:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+        
+    return {"success": True, "complaint": result[0]}
 

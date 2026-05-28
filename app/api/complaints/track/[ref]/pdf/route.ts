@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { getPool } from "@/lib/db";
 import { generateResolutionPDFBuffer } from "@/lib/pdfGenerator";
 
 export async function GET(
@@ -8,13 +7,26 @@ export async function GET(
 ) {
   try {
     const { ref } = params;
-    const pool = getPool();
-    const [rows]: any = await pool.execute(
-      "SELECT reference_number, full_name, cin, phone, email, complaint_type, ministry, description, status, resolution_details, signatory FROM complaints WHERE reference_number = ?",
-      [ref]
-    );
+    
+    // Fetch full complaint data from backend using internal route
+    const backendUrl = process.env.HF_BACKEND_URL;
+    const internalToken = process.env.HF_READ_TKEN || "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";
+    const internalUrl = `${backendUrl}/internal/complaints/${ref}`;
+    
+    const response = await fetch(internalUrl, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${internalToken}`,
+        "Content-Type": "application/json"
+      }
+    });
 
-    const complaint = rows[0];
+    if (!response.ok) {
+      return new Response("Complaint not found", { status: 404 });
+    }
+
+    const data = await response.json();
+    const complaint = data.complaint;
 
     if (!complaint) {
       return new Response("Complaint not found", { status: 404 });

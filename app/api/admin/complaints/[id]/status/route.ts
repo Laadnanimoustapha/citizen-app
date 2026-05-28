@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { getPool } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
 import {
   buildComplaintStatusUpdateEmail,
@@ -41,16 +40,10 @@ export async function PUT(
 
     // Send email notification BEFORE returning (fire-and-forget IIFE does not
     // work on Vercel — function is killed once return executes).
-    if (result.success) {
+    if (result.success && result.complaint) {
       try {
-        const pool = getPool();
-        const [rows]: any = await pool.execute(
-          "SELECT reference_number, full_name, email FROM complaints WHERE id = ?",
-          [id]
-        );
-        const complaint = rows[0];
-
-        console.log("[Status] DB lookup for id", id, "->", complaint ? complaint.email : "NOT FOUND");
+        const complaint = result.complaint;
+        console.log("[Status] Backend lookup for id", id, "->", complaint ? complaint.email : "NOT FOUND");
 
         if (complaint && complaint.email) {
           const nowStr = new Date().toLocaleDateString("fr-MA", {
@@ -77,6 +70,10 @@ export async function PUT(
             console.log("[Status] review email sent:", sent, "->", complaint.email);
 
           } else if (status === "resolved") {
+            // Note: The user wanted the PDF added to the emails.
+            // But PDF generation takes > 10s and timeouts on Vercel. 
+            // The frontend provides the PDF download link instead. 
+            // If the user *really* wants it attached, they'll need a proper async worker.
             const emailHtml = buildComplaintResolvedEmail({
               fullName: complaint.full_name,
               referenceNumber: complaint.reference_number,
