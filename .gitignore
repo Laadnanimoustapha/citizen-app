@@ -43,3 +43,8 @@ next-env.d.ts
 # outher
 desktop.ini
 .agents
+
+# python
+__pycache__/
+*.py[cod]
+*.pyo
