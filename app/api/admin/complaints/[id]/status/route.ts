@@ -39,24 +39,20 @@ export async function PUT(
 
     const result = await response.json();
 
-    // Fire email notification after returning – do NOT await PDF generation
-    // inside the request to avoid Vercel function timeout.
+    // Send email notification BEFORE returning (fire-and-forget IIFE does not
+    // work on Vercel — function is killed once return executes).
     if (result.success) {
-      // Run email dispatch asynchronously so it never blocks the HTTP response
-      (async () => {
-        try {
-          const pool = getPool();
-          const [rows]: any = await pool.execute(
-            "SELECT reference_number, full_name, email FROM complaints WHERE id = ?",
-            [id]
-          );
-          const complaint = rows[0];
+      try {
+        const pool = getPool();
+        const [rows]: any = await pool.execute(
+          "SELECT reference_number, full_name, email FROM complaints WHERE id = ?",
+          [id]
+        );
+        const complaint = rows[0];
 
-          if (!complaint || !complaint.email) {
-            console.warn("[Status] No complaint or email found for id:", id);
-            return;
-          }
+        console.log("[Status] DB lookup for id", id, "->", complaint ? complaint.email : "NOT FOUND");
 
+        if (complaint && complaint.email) {
           const nowStr = new Date().toLocaleDateString("fr-MA", {
             day: "2-digit",
             month: "long",
@@ -78,7 +74,7 @@ export async function PUT(
               subject: `Mise a jour de votre reclamation — ${complaint.reference_number}`,
               html: emailHtml
             });
-            console.log("[Status] Review email sent:", sent, "to:", complaint.email);
+            console.log("[Status] review email sent:", sent, "->", complaint.email);
 
           } else if (status === "resolved") {
             const emailHtml = buildComplaintResolvedEmail({
@@ -92,14 +88,14 @@ export async function PUT(
               to: complaint.email,
               subject: `Resolution de votre reclamation — ${complaint.reference_number}`,
               html: emailHtml
-              // PDF omitted here — citizen downloads it directly from /track page
             });
-            console.log("[Status] Resolved email sent:", sent, "to:", complaint.email);
+            console.log("[Status] resolved email sent:", sent, "->", complaint.email);
           }
-        } catch (err) {
-          console.error("[Status] Email notification failed:", err);
         }
-      })();
+      } catch (emailErr) {
+        // Log but never fail the whole request over email
+        console.error("[Status] Email step failed:", emailErr);
+      }
     }
 
     return NextResponse.json(result);
