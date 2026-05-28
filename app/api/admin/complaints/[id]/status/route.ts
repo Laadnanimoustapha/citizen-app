@@ -38,8 +38,6 @@ export async function PUT(
 
     const result = await response.json();
 
-    // Send email notification BEFORE returning (fire-and-forget IIFE does not
-    // work on Vercel — function is killed once return executes).
     if (result.success && result.complaint) {
       try {
         const complaint = result.complaint;
@@ -70,10 +68,43 @@ export async function PUT(
             console.log("[Status] review email sent:", sent, "->", complaint.email);
 
           } else if (status === "resolved") {
-            // Note: The user wanted the PDF added to the emails.
-            // But PDF generation takes > 10s and timeouts on Vercel. 
-            // The frontend provides the PDF download link instead. 
-            // If the user *really* wants it attached, they'll need a proper async worker.
+            // 1. Generate the PDF
+            const { generateResolutionPDFBuffer } = await import("@/lib/pdfGenerator");
+            const appHost = new URL(request.url).origin;
+            const pdfBuffer = await generateResolutionPDFBuffer({
+              fullName: complaint.full_name,
+              cin: complaint.cin,
+              phone: complaint.phone,
+              email: complaint.email,
+              compType: complaint.complaint_type,
+              ministry: complaint.ministry,
+              description: complaint.description,
+              referenceNumber: complaint.reference_number,
+              resolutionDetails: resolutionDetails || "Traitee et cloturee par l'administration.",
+              signatory: signatory || "Administration Generale",
+              resolvedAt: new Date().toLocaleDateString("fr-MA"),
+              appHost
+            });
+            const pdfBase64 = pdfBuffer.toString("base64");
+
+            // 2. Upload the PDF to Supabase via backend and store link in Aiven
+            const uploadUrl = `${backendUrl}/admin/complaints/${id}/resolution-pdf`;
+            const uploadRes = await fetch(uploadUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                pdf: {
+                  name: `decision_cloture_${complaint.reference_number}.pdf`,
+                  base64: pdfBase64
+                }
+              })
+            });
+
+            if (!uploadRes.ok) {
+              console.error("[Status] Failed to upload resolution PDF to backend:", await uploadRes.text());
+            }
+
+            // 3. Send the email with the attached PDF
             const emailHtml = buildComplaintResolvedEmail({
               fullName: complaint.full_name,
               referenceNumber: complaint.reference_number,
@@ -84,7 +115,13 @@ export async function PUT(
             const sent = await sendEmail({
               to: complaint.email,
               subject: `Resolution de votre reclamation — ${complaint.reference_number}`,
-              html: emailHtml
+              html: emailHtml,
+              attachments: [
+                {
+                  filename: `decision_cloture_${complaint.reference_number}.pdf`,
+                  content: pdfBase64,
+                },
+              ]
             });
             console.log("[Status] resolved email sent:", sent, "->", complaint.email);
           }

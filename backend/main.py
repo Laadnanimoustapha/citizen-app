@@ -429,6 +429,19 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
             detail=f"Failed to update complaint status: {str(e)}"
         )
 
+class PDFUploadRequest(BaseModel):
+    pdf: FileAttachment
+
+@app.post("/admin/complaints/{complaint_id}/resolution-pdf")
+def upload_resolution_pdf(complaint_id: int, req: PDFUploadRequest):
+    try:
+        pdf_url = upload_base64_file(req.pdf.base64, req.pdf.name, folder="resolutions")
+        attach_query = "INSERT INTO complaint_attachments (complaint_id, file_name, file_url) VALUES (%s, %s, %s)"
+        execute_query(attach_query, (complaint_id, req.pdf.name, pdf_url))
+        return {"success": True, "url": pdf_url}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to upload resolution PDF: {str(e)}")
+
 @app.get("/internal/complaints/{ref}")
 def internal_track_complaint(ref: str, request: Request):
     """
