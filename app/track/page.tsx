@@ -18,6 +18,8 @@ interface ComplaintRecord {
   description: string;
   date: string;
   status: 'submitted' | 'review' | 'resolved';
+  resolutionDetails?: string;
+  signatory?: string;
 }
 
 export default function TrackPage() {
@@ -99,6 +101,8 @@ export default function TrackPage() {
           description: result.data.description,
           date: new Date(result.data.created_at).toLocaleDateString(currentLang === 'ar' ? 'ar-MA' : 'fr-FR'),
           status: result.data.status,
+          resolutionDetails: result.data.resolution_details,
+          signatory: result.data.signatory,
         });
       } else {
         setComplaint(null);
@@ -406,6 +410,32 @@ export default function TrackPage() {
                               <p className="text-xs text-gov-text-secondary leading-relaxed">
                                 {isRtl ? 'تمت معالجة الشكاية وإصدار التوضيحات والقرارات اللازمة وإشعار المشتكي.' : 'La réclamation a été traitée avec succès. Les explications et décisions requises ont été transmises au citoyen.'}
                               </p>
+                              {complaint.status === 'resolved' && (
+                                <div className="mt-2.5 flex flex-col gap-3">
+                                  {complaint.resolutionDetails && (
+                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded text-emerald-955 text-xs">
+                                      <span className="block font-bold text-emerald-700 text-[10px] uppercase mb-1">
+                                        {isRtl ? "قرار الإدارة والحل" : "Décision & Résolution Administrative"}
+                                      </span>
+                                      <p className="leading-relaxed whitespace-pre-wrap">{complaint.resolutionDetails}</p>
+                                      {complaint.signatory && (
+                                        <p className="mt-1.5 font-bold text-emerald-800 text-[10px]">
+                                          {isRtl ? "الموقع: " : "Signataire : "} {complaint.signatory}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
+                                  <a
+                                    href={`/api/complaints/track/${complaint.ref}/pdf`}
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold transition-all shadow border-b-2 border-emerald-800 self-start"
+                                  >
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span>{isRtl ? "تحميل قرار الإغلاق الرسمي (PDF)" : "Télécharger la décision officielle (PDF)"}</span>
+                                  </a>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>

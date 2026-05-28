@@ -531,3 +531,157 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
 
   return renderToBuffer(doc);
 }
+
+export async function generateResolutionPDFBuffer(data: any): Promise<Buffer> {
+  const now = new Date();
+  const dateStr = now.toISOString().split('T')[0];
+  const timeStr = now.toTimeString().split(' ')[0];
+  const fullDateStr = `${dateStr} ${timeStr}`;
+
+  let logoSrc: any = undefined;
+  try {
+    const logoPath = path.join(process.cwd(), 'public', 'minister-logo.png');
+    const logoBuffer = fs.readFileSync(logoPath);
+    logoSrc = { data: logoBuffer, format: 'png' };
+  } catch (e) {
+    console.warn("Could not load minister-logo.png", e);
+  }
+
+  let qrSrc: any = undefined;
+  try {
+    const appHost = data.appHost || 'https://citizen-app-three.vercel.app';
+    const trackingUrl = `${appHost}/track?ref=${data.referenceNumber}`;
+    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=80x80&margin=2&data=${encodeURIComponent(trackingUrl)}`;
+    const qrRes = await fetch(qrApiUrl);
+    if (qrRes.ok) {
+      const qrArrayBuffer = await qrRes.arrayBuffer();
+      const qrBuffer = Buffer.from(qrArrayBuffer);
+      qrSrc = { data: qrBuffer, format: 'png' };
+    }
+  } catch (e) {
+    console.warn("Could not fetch QR code:", e);
+  }
+
+  const doc = (
+    <Document>
+      <Page size="A4" style={s.page}>
+
+        {/* ===== HEADER: Kingdom of Morocco ===== */}
+        <View style={s.headerRow}>
+          <View style={s.headerLeft}>
+            <Text style={s.headerTextMain}>Royaume du Maroc</Text>
+            <Text style={s.headerTextSub}>{"Ministère de l'Intérieur"}</Text>
+            <Text style={s.headerTextSub}>{"Secrétariat Général"}</Text>
+          </View>
+          <View style={s.headerCenter}>
+            {logoSrc ? (
+              <Image 
+                src={logoSrc} 
+                style={{ width: 50, height: 50, objectFit: 'contain' }} 
+              />
+            ) : (
+              <Text style={{ fontSize: 28, textAlign: 'center', color: '#333' }}>*</Text>
+            )}
+          </View>
+          <View style={s.headerRight}>
+            <Text style={s.headerTextMain}>{ar('المملكة المغربية')}</Text>
+            <Text style={s.headerTextSub}>{ar('وزارة الداخلية')}</Text>
+            <Text style={s.headerTextSub}>{ar('الكتابة العامة')}</Text>
+          </View>
+        </View>
+
+        {/* ===== TITLE ===== */}
+        <View style={s.titleBlock}>
+          <Text style={s.titleFr}>{"Rapport de Résolution et Clôture de Plainte"}</Text>
+          <Text style={s.titleAr}>{ar('تقرير معالجة وإغلاق شكاية إلكترونية')}</Text>
+          <Text style={s.titleDivider}>{"---"}</Text>
+        </View>
+
+        {/* ===== REFERENCE NUMBER BOX ===== */}
+        <View style={s.refBox}>
+          <View style={s.refBoxTitle}>
+            <Text style={s.refBoxTitleFr}>{"Numéro de Référence"}</Text>
+            <Text style={s.refBoxTitleAr}>{ar('رقم المرجع')}</Text>
+          </View>
+          <Text style={s.refBoxValue}>{data.referenceNumber || '---'}</Text>
+        </View>
+
+        {/* ===== ATTESTATION ===== */}
+        <View style={s.attestBlock}>
+          <Text style={s.attestText}>
+            {"Le présent document atteste que la plainte mentionnée ci-dessous a été officiellement traitée et résolue par les services concernés."}
+          </Text>
+          <Text style={[s.attestText, { textAlign: 'right' }]}>
+            {ar('يشهد هذا المستند بأن الشكاية المشار إليها أدناه قد تم معالجتها وإغلاقها رسمياً من قبل المصالح المعنية.')}
+          </Text>
+        </View>
+
+        {/* ===== SECTION 1: CITIZEN INFORMATION ===== */}
+        <View style={s.sectionHeader}>
+          <Text style={s.sectionHeaderFr}>{"1. INFORMATIONS DU CITOYEN"}</Text>
+          <Text style={s.sectionHeaderAr}>{ar('1. معلومات المواطن')}</Text>
+        </View>
+        <DataRow labelFr="Nom Complet" value={data.fullName} labelAr="الاسم الكامل" />
+        <DataRow labelFr="CIN / Carte Nationale" value={data.cin} labelAr="رقم البطاقة الوطنية" alt />
+        <DataRow labelFr="Téléphone" value={data.phone} labelAr="رقم الهاتف" />
+        <DataRow labelFr="Email" value={data.email} labelAr="البريد الإلكتروني" alt />
+
+        {/* ===== SECTION 2: COMPLAINT DETAILS ===== */}
+        <View style={s.sectionHeader}>
+          <Text style={s.sectionHeaderFr}>{"2. DÉTAILS DE LA PLAINTE ORIGINALE"}</Text>
+          <Text style={s.sectionHeaderAr}>{ar('2. تفاصيل الشكاية الأصلية')}</Text>
+        </View>
+        <DataRow labelFr="Sujet de la Plainte" value={data.compType} labelAr="موضوع الشكاية" />
+        <DataRow labelFr="Ministère" value={data.ministry} labelAr="الوزارة" alt />
+        <DataRow labelFr="Description" value={data.description} labelAr="وصف الشكاية" />
+
+        {/* ===== SECTION 3: RESOLUTION DETAILS ===== */}
+        <View style={s.sectionHeader}>
+          <Text style={s.sectionHeaderFr}>{"3. DÉCISION DE RÉSOLUTION ET CLÔTURE"}</Text>
+          <Text style={s.sectionHeaderAr}>{ar('3. قرار المعالجة والإغلاق')}</Text>
+        </View>
+        <DataRow labelFr="Date de Résolution" value={data.resolvedAt || dateStr} labelAr="تاريخ المعالجة" />
+        <DataRow labelFr="Décision / Actions" value={data.resolutionDetails} labelAr="القرار / الإجراءات" alt />
+        <DataRow labelFr="Signataire Autorisé" value={data.signatory || 'Service Administration'} labelAr="المصلحة الموقعة" />
+
+        {/* ===== FOOTER AREA ===== */}
+        <View style={s.footerArea}>
+          <View style={s.footerTop}>
+            <View style={s.footerDateBlock}>
+              <Text style={s.footerDateLabel}>{"Date de clôture :"}</Text>
+              <Text style={s.footerDateValue}>{data.resolvedAt || dateStr}</Text>
+            </View>
+
+            <View style={s.qrBlock}>
+              {qrSrc ? (
+                <Image src={qrSrc} style={{ width: 60, height: 60 }} />
+              ) : (
+                <Text style={{ fontSize: 7, textAlign: 'center', color: '#888' }}>[QR]</Text>
+              )}
+              <Text style={s.qrLabel}>{"Vérifier en ligne"}</Text>
+              <Text style={s.qrLabelAr}>{ar('التحقق على الإنترنت')}</Text>
+            </View>
+
+            <View style={s.footerSigBlock}>
+              <Text style={s.footerSigTitle}>{"Signature et Cachet"}</Text>
+              <Text style={s.footerSigTitleAr}>{ar('التوقيع والختم')}</Text>
+              <Text style={s.footerSigName}>{data.signatory || 'Le Secrétaire Général'}</Text>
+            </View>
+          </View>
+
+          <View style={s.footerDisclaimer}>
+            <Text style={s.disclaimerFr}>
+              {"Ce document officiel est généré électroniquement par le portail E-CITIZEN suite à la clôture de la procédure administrative."}
+            </Text>
+            <Text style={s.disclaimerAr}>
+              {ar('تم إصدار هذه الوثيقة الرسمية إلكترونياً من طرف بوابة المواطن إثر إغلاق المسطرة الإدارية.')}
+            </Text>
+          </View>
+        </View>
+
+      </Page>
+    </Document>
+  );
+
+  return renderToBuffer(doc);
+}

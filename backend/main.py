@@ -13,6 +13,26 @@ from storage import upload_base64_file
 
 load_dotenv()
 
+# Execute schema migration on startup to ensure columns exist
+try:
+    # Check if columns exist by trying to run select. If it fails, add them.
+    try:
+        execute_query("SELECT resolution_details, signatory FROM complaints LIMIT 1", is_select=True)
+    except Exception:
+        # Alter table to add columns
+        try:
+            execute_query("ALTER TABLE complaints ADD COLUMN resolution_details TEXT")
+            print("Successfully added resolution_details column.")
+        except Exception as e:
+            print(f"Could not add resolution_details: {e}")
+        try:
+            execute_query("ALTER TABLE complaints ADD COLUMN signatory VARCHAR(255)")
+            print("Successfully added signatory column.")
+        except Exception as e:
+            print(f"Could not add signatory: {e}")
+except Exception as e:
+    print(f"Schema migration skipped or failed: {e}")
+
 app = FastAPI(title="E-Citizen Backend API")
 
 # Enable CORS for Next.js frontend
@@ -239,7 +259,8 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
 def track_complaint(ref: str):
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, ministry, description, status, created_at
+               complaint_type, ministry, description, status, created_at,
+               resolution_details, signatory
         FROM complaints WHERE reference_number = %s
     """
     result = execute_query(query, (ref,), is_select=True)
@@ -265,13 +286,17 @@ def track_complaint(ref: str):
             "ministry": complaint['ministry'],
             "description": complaint['description'],
             "status": complaint['status'],
-            "created_at": complaint['created_at'].isoformat() if hasattr(complaint['created_at'], 'isoformat') else str(complaint['created_at'])
+            "created_at": complaint['created_at'].isoformat() if hasattr(complaint['created_at'], 'isoformat') else str(complaint['created_at']),
+            "resolution_details": complaint['resolution_details'],
+            "signatory": complaint['signatory']
         },
         "attachments": attachments
     }
 
 class StatusUpdateRequest(BaseModel):
     status: str
+    resolution_details: Optional[str] = None
+    signatory: Optional[str] = None
 
 @app.get("/admin/stats")
 def get_admin_stats():
@@ -311,7 +336,8 @@ def list_admin_complaints(
     """
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, ministry, description, status, created_at
+               complaint_type, ministry, description, status, created_at,
+               resolution_details, signatory
         FROM complaints WHERE 1=1
     """
     params = []
@@ -384,9 +410,9 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
             detail="Complaint not found"
         )
 
-    query = "UPDATE complaints SET status = %s WHERE id = %s"
+    query = "UPDATE complaints SET status = %s, resolution_details = %s, signatory = %s WHERE id = %s"
     try:
-        execute_query(query, (req.status, complaint_id))
+        execute_query(query, (req.status, req.resolution_details, req.signatory, complaint_id))
         return {"success": True, "message": "Status updated successfully"}
     except Exception as e:
         raise HTTPException(

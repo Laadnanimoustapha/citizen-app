@@ -16,6 +16,8 @@ interface Complaint {
   description: string;
   status: string;
   created_at: string;
+  resolution_details?: string;
+  signatory?: string;
 }
 
 interface Attachment {
@@ -54,6 +56,11 @@ export default function AdminPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkUpdating, setBulkUpdating] = useState<boolean>(false);
+  
+  // Resolution Modal State
+  const [isResolveModalOpen, setIsResolveModalOpen] = useState<boolean>(false);
+  const [resolutionDetails, setResolutionDetails] = useState<string>("");
+  const [signatory, setSignatory] = useState<string>("");
 
   useEffect(() => {
     // 1. Verify administrative access
@@ -232,7 +239,7 @@ export default function AdminPage() {
     fetchData();
   };
 
-  const handleUpdateStatus = async (newStatus: string) => {
+  const handleUpdateStatus = async (newStatus: string, resolutionDetails?: string, signatory?: string) => {
     if (!selectedComplaint) return;
     try {
       setUpdatingStatus(true);
@@ -241,12 +248,21 @@ export default function AdminPage() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify({
+          status: newStatus,
+          resolutionDetails,
+          signatory
+        })
       });
 
       if (res.ok) {
         // Dynamic state updating in local structures
-        setSelectedComplaint({ ...selectedComplaint, status: newStatus });
+        setSelectedComplaint({
+          ...selectedComplaint,
+          status: newStatus,
+          resolution_details: resolutionDetails,
+          signatory: signatory
+        });
         fetchData();
       }
     } catch (error) {
@@ -1040,6 +1056,24 @@ export default function AdminPage() {
                     {selectedComplaint.description}
                   </p>
                 </div>
+
+                {selectedComplaint.status === "resolved" && (
+                  <div className="mt-2.5 bg-emerald-50 border border-emerald-200 rounded-md p-3.5 text-xs text-emerald-900">
+                    <span className="text-[9px] font-bold text-emerald-700 block mb-1 uppercase">
+                      {isRtl ? "تفاصيل المعالجة والإغلاق" : "Détails de Résolution & Clôture"}
+                    </span>
+                    {selectedComplaint.resolution_details && (
+                      <p className="font-medium whitespace-pre-wrap leading-relaxed mb-2">
+                        {selectedComplaint.resolution_details}
+                      </p>
+                    )}
+                    {selectedComplaint.signatory && (
+                      <p className="text-[10px] font-bold text-emerald-800">
+                        {isRtl ? "الموقع: " : "Signataire : "} {selectedComplaint.signatory}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Documents & PDF Receipts */}
@@ -1126,7 +1160,11 @@ export default function AdminPage() {
                     {t.statusReview}
                   </button>
                   <button
-                    onClick={() => handleUpdateStatus("resolved")}
+                    onClick={() => {
+                      setResolutionDetails(selectedComplaint.resolution_details || "");
+                      setSignatory(selectedComplaint.signatory || "");
+                      setIsResolveModalOpen(true);
+                    }}
                     disabled={updatingStatus}
                     className={`flex-1 text-[10px] font-bold py-2 rounded transition-colors ${
                       selectedComplaint.status === "resolved"
@@ -1231,6 +1269,89 @@ export default function AdminPage() {
           </div>
         </div>
       </section>
+
+      {/* Resolve Complaint Modal */}
+      {isResolveModalOpen && selectedComplaint && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity">
+          <div className="bg-white w-full max-w-lg rounded-xl border border-gov-surface-border shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Modal Header */}
+            <div className="bg-gov-primary text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex flex-col">
+                <span className="text-[10px] text-white/70 font-bold uppercase tracking-wider">
+                  {isRtl ? "إغلاق ومعالجة الشكاية" : "Clôture & Résolution de la Réclamation"}
+                </span>
+                <span className="text-sm font-black mt-0.5">
+                  Ref: {selectedComplaint.reference_number}
+                </span>
+              </div>
+              <button
+                onClick={() => setIsResolveModalOpen(false)}
+                className="text-white/80 hover:text-white transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-gov-primary">
+                  {isRtl ? "اسم وصلاحية الموقّع الإداري" : "Signataire Administratif (Nom & Fonction)"}
+                </label>
+                <input
+                  type="text"
+                  value={signatory}
+                  onChange={(e) => setSignatory(e.target.value)}
+                  placeholder={isRtl ? "مثال: رئيس مصلحة الشكاوى بوزارة الداخلية" : "Ex: Le Chef de Division des Plaintes, Ministère de l'Intérieur"}
+                  className="w-full text-xs p-2.5 rounded border border-gov-surface-border bg-gov-surface-alt font-medium focus:outline-none focus:border-gov-primary transition-colors text-gov-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-gov-primary">
+                  {isRtl ? "تفاصيل قرار المعالجة وحيثياته" : "Détails & Motivations de la Décision"}
+                </label>
+                <textarea
+                  value={resolutionDetails}
+                  onChange={(e) => setResolutionDetails(e.target.value)}
+                  rows={6}
+                  placeholder={isRtl ? "اكتب تفاصيل القرار المتخذ لفائدة المشتكي..." : "Décrivez la décision prise pour résoudre cette réclamation..."}
+                  className="w-full text-xs p-2.5 rounded border border-gov-surface-border bg-gov-surface-alt font-medium focus:outline-none focus:border-gov-primary transition-colors text-gov-primary resize-none"
+                />
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded p-3 text-[11px] text-amber-900 leading-relaxed">
+                <strong>{isRtl ? "ملاحظة هامة:" : "Note importante :"}</strong>{" "}
+                {isRtl
+                  ? "تغيير الحالة إلى 'محلولة' سيؤدي تلقائيًا إلى إرسال بريد إلكتروني للمواطن يحتوي على إشعار بالحل بالإضافة إلى التقرير الرسمي بصيغة PDF موقعًا إلكترونيًا."
+                  : "Le passage du statut à 'Résolue' va générer et envoyer automatiquement par courriel un rapport de clôture officiel au format PDF signé numériquement au citoyen."}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="bg-gov-surface-alt px-6 py-4 border-t border-gov-surface-border/50 flex justify-end gap-3">
+              <button
+                onClick={() => setIsResolveModalOpen(false)}
+                className="px-4 py-2 text-xs font-bold text-gov-text-secondary border border-gov-surface-border rounded bg-white hover:bg-gov-surface-hover transition-colors"
+              >
+                {isRtl ? "إلغاء" : "Annuler"}
+              </button>
+              <button
+                onClick={async () => {
+                  setIsResolveModalOpen(false);
+                  await handleUpdateStatus("resolved", resolutionDetails, signatory);
+                }}
+                disabled={updatingStatus}
+                className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 rounded hover:bg-emerald-700 transition-colors disabled:opacity-50"
+              >
+                {isRtl ? "تأكيد الحل والإغلاق" : "Confirmer la Résolution"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Hover File Preview Popup */}
       {previewFile && (
