@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getPool } from "../../../../../lib/db";
-import { sendEmail } from "../../../../../lib/mailer";
+import { getPool } from "@/lib/db";
+import { sendEmail } from "@/lib/mailer";
 
 /**
  * GET /api/debug/status-email?id=123
