@@ -16,7 +16,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [compType, setCompType] = useState('Service Qualité');
-  const [ministry, setMinistry] = useState('Interior');
+  const [ministry, setMinistry] = useState("Ministère de l'Intérieur");
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [consent, setConsent] = useState(false);
