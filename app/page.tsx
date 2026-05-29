@@ -102,7 +102,7 @@ export default function Home() {
         <div className="relative">
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute top-0 z-20 hidden h-[1180px] w-full md:block md:w-[50%] lg:w-[55%] xl:w-[58%] ${
+            className={`pointer-events-none absolute top-0 z-40 hidden h-[1180px] w-full md:block md:w-[50%] lg:w-[55%] xl:w-[58%] ${
               isRtl ? 'left-0' : 'right-0'
             }`}
           >
