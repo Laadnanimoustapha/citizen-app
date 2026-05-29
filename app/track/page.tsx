@@ -18,8 +18,6 @@ interface ComplaintRecord {
   description: string;
   date: string;
   status: 'submitted' | 'review' | 'resolved';
-  resolutionDetails?: string;
-  signatory?: string;
 }
 
 export default function TrackPage() {
@@ -32,6 +30,97 @@ export default function TrackPage() {
   const [complaint, setComplaint] = useState<ComplaintRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [decisionAccessValue, setDecisionAccessValue] = useState('');
+  const [decisionLoading, setDecisionLoading] = useState(false);
+  const [decisionError, setDecisionError] = useState('');
+  const t = translations[lang];
+  const isRtl = lang === 'ar';
+
+  const handleSearch = async (reference: string, currentLang: Language = lang) => {
+    if (!reference.trim()) return;
+
+    setLoading(true);
+    setSearched(true);
+    setDecisionAccessValue('');
+    setDecisionError('');
+
+    try {
+      const response = await fetch(`/api/complaints/track/${reference.toUpperCase().trim()}`);
+      if (!response.ok) {
+        setComplaint(null);
+        setLoading(false);
+        return;
+      }
+
+      const result = await response.json();
+      if (result.success && result.data) {
+        setComplaint({
+          ref: result.data.reference_number,
+          fullName: result.data.full_name,
+          cin: '', // CIN not returned publicly for security
+          phone: '',
+          email: '',
+          compType: result.data.complaint_type,
+          ministry: result.data.ministry,
+          description: result.data.description,
+          date: new Date(result.data.created_at).toLocaleDateString(currentLang === 'ar' ? 'ar-MA' : 'fr-FR'),
+          status: result.data.status,
+        });
+      } else {
+        setComplaint(null);
+      }
+    } catch (error) {
+      console.error("Tracking search error:", error);
+      setComplaint(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownloadDecisionPdf = async () => {
+    if (!complaint || !decisionAccessValue.trim()) return;
+
+    setDecisionLoading(true);
+    setDecisionError('');
+
+    try {
+      const response = await fetch(`/api/complaints/track/${complaint.ref}/pdf`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ verificationValue: decisionAccessValue.trim() }),
+      });
+
+      if (!response.ok) {
+        setDecisionError(
+          isRtl
+            ? 'تعذر التحقق من هويتك. يرجى إدخال البريد الإلكتروني أو رقم البطاقة الوطنية المستعمل عند الإيداع.'
+            : "Verification impossible. Entrez l'e-mail ou le CIN utilise lors du depot."
+        );
+        return;
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `decision_cloture_${complaint.ref}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Decision PDF download error:", error);
+      setDecisionError(
+        isRtl
+          ? 'حدث خطأ أثناء تحميل القرار الرسمي. يرجى المحاولة مرة أخرى.'
+          : 'Une erreur est survenue pendant le telechargement de la decision officielle.'
+      );
+    } finally {
+      setDecisionLoading(false);
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -70,50 +159,6 @@ export default function TrackPage() {
       </div>
     );
   }
-
-  const t = translations[lang];
-  const isRtl = lang === 'ar';
-
-  const handleSearch = async (reference: string, currentLang: Language = lang) => {
-    if (!reference.trim()) return;
-
-    setLoading(true);
-    setSearched(true);
-
-    try {
-      const response = await fetch(`/api/complaints/track/${reference.toUpperCase().trim()}`);
-      if (!response.ok) {
-        setComplaint(null);
-        setLoading(false);
-        return;
-      }
-
-      const result = await response.json();
-      if (result.success && result.data) {
-        setComplaint({
-          ref: result.data.reference_number,
-          fullName: result.data.full_name,
-          cin: '', // CIN not returned publicly for security
-          phone: '',
-          email: '',
-          compType: result.data.complaint_type,
-          ministry: result.data.ministry,
-          description: result.data.description,
-          date: new Date(result.data.created_at).toLocaleDateString(currentLang === 'ar' ? 'ar-MA' : 'fr-FR'),
-          status: result.data.status,
-          resolutionDetails: result.data.resolution_details,
-          signatory: result.data.signatory,
-        });
-      } else {
-        setComplaint(null);
-      }
-    } catch (error) {
-      console.error("Tracking search error:", error);
-      setComplaint(null);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const onFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -395,29 +440,51 @@ export default function TrackPage() {
                                 {isRtl ? 'تمت معالجة الشكاية وإصدار التوضيحات والقرارات اللازمة وإشعار المشتكي.' : 'La réclamation a été traitée avec succès. Les explications et décisions requises ont été transmises au citoyen.'}
                               </p>
                               {complaint.status === 'resolved' && (
-                                <div className="mt-2.5 flex flex-col gap-3">
-                                  {complaint.resolutionDetails && (
-                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded text-emerald-955 text-xs">
-                                      <span className="block font-bold text-emerald-700 text-[10px] uppercase mb-1">
-                                        {isRtl ? "قرار الإدارة والحل" : "Décision & Résolution Administrative"}
-                                      </span>
-                                      <p className="leading-relaxed whitespace-pre-wrap">{complaint.resolutionDetails}</p>
-                                      {complaint.signatory && (
-                                        <p className="mt-1.5 font-bold text-emerald-800 text-[10px]">
-                                          {isRtl ? "الموقع: " : "Signataire : "} {complaint.signatory}
-                                        </p>
+                                <div className="mt-2.5 flex flex-col gap-3 rounded border border-emerald-200 bg-emerald-50 p-3">
+                                  <div>
+                                    <span className="block font-bold text-emerald-700 text-[10px] uppercase mb-1">
+                                      {isRtl ? "القرار الرسمي" : "Décision officielle"}
+                                    </span>
+                                    <p className="text-xs leading-relaxed text-emerald-900">
+                                      {isRtl
+                                        ? "يمكن للجميع التحقق من اكتمال المعالجة عبر رمز QR. القرار الرسمي متاح فقط لصاحب الشكاية بعد التحقق."
+                                        : "Le QR code permet a chacun de verifier que le dossier est cloture. La decision officielle est reservee au declarant apres verification."}
+                                    </p>
+                                  </div>
+
+                                  <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                      type="text"
+                                      value={decisionAccessValue}
+                                      onChange={(e) => {
+                                        setDecisionAccessValue(e.target.value);
+                                        setDecisionError('');
+                                      }}
+                                      placeholder={isRtl ? "البريد الإلكتروني أو رقم البطاقة الوطنية" : "E-mail ou CIN du declarant"}
+                                      className="min-w-0 flex-1 px-3 py-2 border border-emerald-200 rounded bg-white text-xs font-semibold text-gov-text-primary focus:outline-none focus:border-emerald-600"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={handleDownloadDecisionPdf}
+                                      disabled={decisionLoading || !decisionAccessValue.trim()}
+                                      className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-600/50 text-white rounded text-xs font-bold transition-all shadow border-b-2 border-emerald-800"
+                                    >
+                                      {decisionLoading ? (
+                                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                      ) : (
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
                                       )}
-                                    </div>
+                                      <span>{isRtl ? "تحميل القرار (PDF)" : "Telecharger le PDF"}</span>
+                                    </button>
+                                  </div>
+
+                                  {decisionError && (
+                                    <p className="text-[11px] font-semibold text-gov-accent-red">
+                                      {decisionError}
+                                    </p>
                                   )}
-                                  <a
-                                    href={`/api/complaints/track/${complaint.ref}/pdf`}
-                                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold transition-all shadow border-b-2 border-emerald-800 self-start"
-                                  >
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    <span>{isRtl ? "تحميل قرار الإغلاق الرسمي (PDF)" : "Télécharger la décision officielle (PDF)"}</span>
-                                  </a>
                                 </div>
                               )}
                             </div>

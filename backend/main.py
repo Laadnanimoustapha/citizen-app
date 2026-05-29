@@ -259,8 +259,7 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
 def track_complaint(ref: str):
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, ministry, description, status, created_at,
-               resolution_details, signatory
+               complaint_type, ministry, description, status, created_at
         FROM complaints WHERE reference_number = %s
     """
     result = execute_query(query, (ref,), is_select=True)
@@ -273,10 +272,6 @@ def track_complaint(ref: str):
         
     complaint = result[0]
     
-    # Fetch attachments
-    attach_query = "SELECT file_name, file_url FROM complaint_attachments WHERE complaint_id = %s"
-    attachments = execute_query(attach_query, (complaint['id'],), is_select=True)
-    
     return {
         "success": True,
         "data": {
@@ -286,11 +281,8 @@ def track_complaint(ref: str):
             "ministry": complaint['ministry'],
             "description": complaint['description'],
             "status": complaint['status'],
-            "created_at": complaint['created_at'].isoformat() if hasattr(complaint['created_at'], 'isoformat') else str(complaint['created_at']),
-            "resolution_details": complaint['resolution_details'],
-            "signatory": complaint['signatory']
-        },
-        "attachments": attachments
+            "created_at": complaint['created_at'].isoformat() if hasattr(complaint['created_at'], 'isoformat') else str(complaint['created_at'])
+        }
     }
 
 class StatusUpdateRequest(BaseModel):
@@ -468,4 +460,3 @@ def internal_track_complaint(ref: str, request: Request):
         raise HTTPException(status_code=404, detail="Complaint not found")
         
     return {"success": True, "complaint": result[0]}
-

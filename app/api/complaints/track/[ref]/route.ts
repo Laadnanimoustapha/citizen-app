@@ -24,6 +24,16 @@ export async function GET(
     }
 
     const result = await response.json();
+
+    if (result.success && result.data) {
+      const { resolution_details, signatory, ...publicData } = result.data;
+
+      return NextResponse.json({
+        success: true,
+        data: publicData,
+      });
+    }
+
     return NextResponse.json(result);
   } catch (error: any) {
     console.error("Next.js tracking handler failed:", error);

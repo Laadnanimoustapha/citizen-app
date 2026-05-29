@@ -1,39 +1,86 @@
 import { NextResponse } from "next/server";
 import { generateResolutionPDFBuffer } from "@/lib/pdfGenerator";
 
-export async function GET(
+type RouteContext = { params: { ref: string } };
+
+function normalizeOwnerValue(value: unknown): string {
+  return String(value || "").trim().toLowerCase().replace(/\s+/g, "");
+}
+
+async function fetchInternalComplaint(ref: string) {
+  const backendUrl = process.env.HF_BACKEND_URL;
+  const internalToken = process.env.HF_READ_TKEN || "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";
+  const internalUrl = `${backendUrl}/internal/complaints/${ref}`;
+
+  const response = await fetch(internalUrl, {
+    method: "GET",
+    headers: {
+      "Authorization": `Bearer ${internalToken}`,
+      "Content-Type": "application/json"
+    }
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = await response.json();
+  return data.complaint || null;
+}
+
+function isSubmitter(complaint: any, verificationValue: unknown): boolean {
+  const submittedValue = normalizeOwnerValue(verificationValue);
+  if (!submittedValue) return false;
+
+  return [complaint.email, complaint.cin].some(
+    (value) => normalizeOwnerValue(value) === submittedValue
+  );
+}
+
+export async function GET() {
+  return NextResponse.json(
+    { success: false, error: "Submitter verification is required to download this PDF." },
+    { status: 403 }
+  );
+}
+
+export async function POST(
   request: Request,
-  { params }: { params: { ref: string } }
+  { params }: RouteContext
 ) {
   try {
     const { ref } = params;
-    
-    // Fetch full complaint data from backend using internal route
-    const backendUrl = process.env.HF_BACKEND_URL;
-    const internalToken = process.env.HF_READ_TKEN || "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";
-    const internalUrl = `${backendUrl}/internal/complaints/${ref}`;
-    
-    const response = await fetch(internalUrl, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${internalToken}`,
-        "Content-Type": "application/json"
-      }
-    });
+    const body = await request.json().catch(() => ({}));
+    const verificationValue = body?.verificationValue;
 
-    if (!response.ok) {
-      return new Response("Complaint not found", { status: 404 });
+    if (!verificationValue || typeof verificationValue !== "string") {
+      return NextResponse.json(
+        { success: false, error: "Verification value is required." },
+        { status: 400 }
+      );
     }
 
-    const data = await response.json();
-    const complaint = data.complaint;
+    const complaint = await fetchInternalComplaint(ref);
 
     if (!complaint) {
-      return new Response("Complaint not found", { status: 404 });
+      return NextResponse.json(
+        { success: false, error: "Complaint not found." },
+        { status: 404 }
+      );
     }
 
     if (complaint.status !== "resolved") {
-      return new Response("Resolution document is only available for resolved complaints", { status: 403 });
+      return NextResponse.json(
+        { success: false, error: "Resolution document is only available for resolved complaints." },
+        { status: 403 }
+      );
+    }
+
+    if (!isSubmitter(complaint, verificationValue)) {
+      return NextResponse.json(
+        { success: false, error: "Submitter verification failed." },
+        { status: 403 }
+      );
     }
 
     const appHost = new URL(request.url).origin;
@@ -61,6 +108,9 @@ export async function GET(
     });
   } catch (error: any) {
     console.error("Failed to generate track resolution PDF:", error);
-    return new Response("Internal server error", { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Internal server error" },
+      { status: 500 }
+    );
   }
 }
