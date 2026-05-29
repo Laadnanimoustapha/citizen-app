@@ -18,29 +18,33 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
   return (
     <section
       id="services"
-      className="relative overflow-hidden bg-[#FAF8F2] px-6 py-14 md:py-20"
+      className="relative isolate overflow-visible bg-[#FAF8F2] px-6 py-14 md:py-20"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <div className="absolute inset-0 bg-zellige-pattern bg-repeat opacity-[0.025] pointer-events-none"></div>
-      <svg
+      <div
         aria-hidden="true"
-        viewBox="0 -18 160 638"
-        preserveAspectRatio="none"
-        className={`pointer-events-none absolute top-0 z-0 hidden h-full w-40 md:block ${
-          isRtl
-            ? 'right-[calc(50%-2rem)] -scale-x-100 lg:right-[calc(45%-2rem)] xl:right-[calc(42%-2rem)]'
-            : 'left-[calc(50%-2rem)] lg:left-[calc(45%-2rem)] xl:left-[calc(42%-2rem)]'
+        className={`pointer-events-none absolute -top-8 bottom-0 z-0 hidden w-full md:block md:w-[50%] lg:w-[55%] xl:w-[58%] ${
+          isRtl ? 'left-0' : 'right-0'
         }`}
       >
-        <path
-          d="M80 -18 C79 20 70 58 62 92 C51 130 78 158 106 187 C124 206 142 224 136 246 C130 269 118 270 115 306 C110 365 111 455 102 517 C98 554 88 585 72 620"
-          fill="none"
-          stroke="#D4AF37"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+        <svg
+          viewBox="0 -32 120 652"
+          preserveAspectRatio="none"
+          className={`absolute top-0 h-[calc(100%+2rem)] w-28 ${
+            isRtl ? 'right-0 -scale-x-100' : 'left-0'
+          }`}
+        >
+          <path
+            d="M50 -32 C50 -12 50 -2 50 0 C50 46 38 62 44 94 C50 130 82 156 104 184 C124 210 132 226 116 250 C104 269 104 300 106 338 C109 410 104 476 94 528 C88 562 78 594 66 620"
+            fill="none"
+            stroke="#D4AF37"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
 
       <div className="relative z-10 max-w-7xl mx-auto space-y-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
