@@ -18,12 +18,12 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
   return (
     <section
       id="services"
-      className="relative overflow-hidden bg-[#FAF8F2] px-6 py-14 md:py-20"
+      className="relative overflow-hidden border-y border-gov-surface-border bg-[#FAF8F2] px-6 py-14 md:py-20"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <div className="absolute inset-0 bg-zellige-pattern bg-repeat opacity-[0.025] pointer-events-none"></div>
 
-      <div className="relative z-30 max-w-7xl mx-auto space-y-10">
+      <div className="relative z-10 max-w-7xl mx-auto space-y-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 rounded border border-gov-accent-gold/40 bg-gov-accent-goldMuted px-3 py-1 text-[11px] font-black uppercase tracking-wider text-gov-primary font-arabic">

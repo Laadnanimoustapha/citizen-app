@@ -16,7 +16,7 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
 
   return (
     <section 
-      className="relative min-h-[580px] w-full flex items-center overflow-hidden bg-[#FAF8F2]"
+      className="relative min-h-[580px] w-full flex items-center overflow-hidden bg-[#FAF8F2] border-b border-gov-surface-border"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Decorative Zellige Pattern Overlay at super low opacity */}
@@ -46,6 +46,13 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
           <path
             d="M0 0 H36 C105 90 10 245 50 580 H0 Z"
             fill="#FAF8F2"
+          />
+          <path
+            d="M36 -8 C105 90 10 245 50 588"
+            fill="none"
+            stroke="#D4AF37"
+            strokeWidth="4"
+            strokeLinecap="round"
           />
         </svg>
       </div>

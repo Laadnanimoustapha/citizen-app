@@ -99,45 +99,19 @@ export default function Home() {
 
       {/* Main Body content */}
       <main className="flex-1">
-        <div className="relative">
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute top-0 z-40 hidden h-[1180px] w-full md:block md:w-[50%] lg:w-[55%] xl:w-[58%] ${
-              isRtl ? 'left-0' : 'right-0'
-            }`}
-          >
-            <svg
-              viewBox="0 0 120 1180"
-              preserveAspectRatio="none"
-              className={`absolute top-0 h-full w-28 ${
-                isRtl ? 'right-0 -scale-x-100' : 'left-0'
-              }`}
-            >
-              <path
-                d="M36 -8 C105 90 10 245 50 580 C50 626 38 646 44 674 C50 710 82 736 104 764 C124 790 132 806 116 830 C104 849 104 880 106 918 C109 990 104 1056 94 1108 C88 1140 78 1164 66 1180"
-                fill="none"
-                stroke="#D4AF37"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+        {/* Institutional Hero Banner */}
+        <Hero 
+          lang={lang} 
+          onOpenComplaint={handleOpenComplaint} 
+          onOpenTrack={() => {}} 
+        />
 
-          {/* Institutional Hero Banner */}
-          <Hero
-            lang={lang}
-            onOpenComplaint={handleOpenComplaint}
-            onOpenTrack={() => {}}
-          />
-
-          {/* Public online services grid cards */}
-          <Services
-            lang={lang}
-            onOpenComplaint={handleOpenComplaint}
-            onOpenTrack={() => {}}
-          />
-        </div>
+        {/* Public online services grid cards */}
+        <Services 
+          lang={lang} 
+          onOpenComplaint={handleOpenComplaint} 
+          onOpenTrack={() => {}} 
+        />
 
         {/* Dynamic platform operational numbers */}
         <Stats lang={lang} />
