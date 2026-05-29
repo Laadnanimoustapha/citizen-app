@@ -22,6 +22,25 @@ export default function Services({ lang, onOpenComplaint }: ServicesProps) {
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <div className="absolute inset-0 bg-zellige-pattern bg-repeat opacity-[0.025] pointer-events-none"></div>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 160 620"
+        preserveAspectRatio="none"
+        className={`pointer-events-none absolute -top-1 z-0 hidden h-[calc(100%+0.5rem)] w-40 md:block ${
+          isRtl
+            ? 'right-[calc(50%-2rem)] -scale-x-100 lg:right-[calc(45%-2rem)] xl:right-[calc(42%-2rem)]'
+            : 'left-[calc(50%-2rem)] lg:left-[calc(45%-2rem)] xl:left-[calc(42%-2rem)]'
+        }`}
+      >
+        <path
+          d="M80 0 C78 42 70 66 62 92 C51 130 78 158 106 187 C124 206 142 224 136 246 C130 269 118 270 115 306 C110 365 111 455 102 517 C98 554 88 585 72 620"
+          fill="none"
+          stroke="#D4AF37"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
 
       <div className="relative z-10 max-w-7xl mx-auto space-y-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
