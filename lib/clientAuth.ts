@@ -6,7 +6,7 @@ interface ClientSessionInput {
   role: ClientRole;
 }
 
-function isSafeAppPath(path: string | null) {
+function isSafeAppPath(path: string | null): path is string {
   return !!path && path.startsWith("/") && !path.startsWith("//") && !path.includes("://");
 }
 
