@@ -121,13 +121,13 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Logo / Crest */}
           <a href="#" className="flex items-center gap-3 group select-none">
-            <div className="relative w-11 h-11 shrink-0 flex items-center justify-center bg-gov-surface-alt border border-gov-surface-border rounded-full shadow-inner p-1">
+            <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
               {/* Official Logo */}
               <div className="w-full h-full flex items-center justify-center">
                 <img 
                   src="/logo.png" 
                   alt="Official Logo" 
-                  className="w-8 h-8 object-contain group-hover:scale-105 transition-transform duration-300"
+                  className="w-12 h-12 object-contain group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
             </div>

@@ -42,11 +42,11 @@ export default function Footer({ lang, onOpenComplaint, onOpenTrack }: FooterPro
           {/* Column 1: Logo & General Description (Span 4) */}
           <div className="lg:col-span-4 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="relative w-11 h-11 shrink-0 flex items-center justify-center bg-white/5 border border-white/10 rounded-full shadow-inner p-1">
+              <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
                 <img 
                   src="/logo.png" 
                   alt="Official Logo" 
-                  className="w-8 h-8 object-contain"
+                  className="w-12 h-12 object-contain"
                 />
               </div>
               <div className="flex flex-col">
