@@ -49,6 +49,11 @@ class LoginRequest(BaseModel):
     email: str
     password: str
 
+class RegisterRequest(BaseModel):
+    fullName: str
+    email: EmailStr
+    password: str
+
 class LoginResponse(BaseModel):
     success: bool
     full_name: str
@@ -121,6 +126,39 @@ def login(req: LoginRequest):
         full_name=user['full_name'],
         email=user['email'],
         role=user['role']
+    )
+
+@app.post("/auth/register", response_model=LoginResponse)
+def register(req: RegisterRequest):
+    email = req.email.lower().strip()
+    full_name = req.fullName.strip()
+
+    if len(req.password) < 8 or len(req.password) > 128:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be between 8 and 128 characters"
+        )
+
+    existing = execute_query("SELECT id FROM users WHERE email = %s", (email,), is_select=True)
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account already exists with this email"
+        )
+
+    password_hash = bcrypt.hashpw(req.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+    insert_query = """
+        INSERT INTO users (full_name, email, password_hash, role)
+        VALUES (%s, %s, %s, %s)
+    """
+    execute_query(insert_query, (full_name, email, password_hash, "citizen"))
+
+    return LoginResponse(
+        success=True,
+        full_name=full_name,
+        email=email,
+        role="citizen"
     )
 
 @app.post("/complaints/submit", response_model=ComplaintSubmitResponse)

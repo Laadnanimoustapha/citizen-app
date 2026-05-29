@@ -11,17 +11,33 @@ import {
 import "./login.css";
 
 type LoginMode = "citizen" | "admin";
+type AuthMode = "login" | "register";
+type SignupStep = "details" | "verify";
+
+interface CitizenAuthResult {
+  email: string;
+  full_name?: string;
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginMode, setLoginMode] = useState<LoginMode>("citizen");
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const [signupStep, setSignupStep] = useState<SignupStep>("details");
+  const [signupFullName, setSignupFullName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [signupMessage, setSignupMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
   const isAdminMode = loginMode === "admin";
+  const isRegisterMode = authMode === "register";
 
   useEffect(() => {
     rememberLoginNextFromUrl();
@@ -138,6 +154,96 @@ export default function LoginPage() {
     }
   };
 
+  const finishCitizenAuth = (result: CitizenAuthResult) => {
+    storeClientAuthSession({
+      email: result.email,
+      fullName: result.full_name,
+      role: "citizen",
+    });
+    router.push(takeLoginNext("/"));
+  };
+
+  const handleRequestSignupCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!signupFullName.trim() || !signupEmail.trim() || signupPassword.length < 8) {
+      setError("Veuillez renseigner votre nom, e-mail et un mot de passe de 8 caracteres minimum.");
+      return;
+    }
+
+    if (signupPassword !== signupConfirmPassword) {
+      setError("Les mots de passe ne correspondent pas.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setSignupMessage("");
+
+    try {
+      const response = await fetch("/api/auth/register/request-code", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName: signupFullName,
+          email: signupEmail,
+          password: signupPassword,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Impossible d'envoyer le code de verification.");
+      }
+
+      setSignupStep("verify");
+      setSignupMessage(`Un code de verification a ete envoye a ${result.email}.`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Impossible d'envoyer le code de verification.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifySignupCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!verificationCode.trim()) {
+      setError("Veuillez saisir le code de verification.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/auth/register/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code: verificationCode }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Code de verification invalide.");
+      }
+
+      finishCitizenAuth(result);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Code de verification invalide.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleGoogleLogin = () => {
     setError("");
     setGoogleLoading(true);
@@ -185,48 +291,88 @@ export default function LoginPage() {
         <section className="login-card" aria-labelledby="login-title">
           <div className="login-card-header">
             <span className="login-card-eyebrow">
-              {isAdminMode ? "Espace administration" : "Espace citoyen"}
+              {isRegisterMode ? "Creation de compte" : isAdminMode ? "Espace administration" : "Espace citoyen"}
             </span>
             <h2 id="login-title">
-              {isAdminMode ? "Connexion administrateur" : "Connexion au portail"}
+              {isRegisterMode
+                ? signupStep === "verify"
+                  ? "Verifier votre e-mail"
+                  : "Creer un compte citoyen"
+                : isAdminMode
+                  ? "Connexion administrateur"
+                  : "Connexion au portail"}
             </h2>
             <p>
-              {isAdminMode
+              {isRegisterMode
+                ? signupStep === "verify"
+                  ? "Saisissez le code recu par e-mail pour finaliser la creation du compte."
+                  : "Votre adresse e-mail sera verifiee avant la creation du compte."
+                : isAdminMode
                 ? "Utilisez vos identifiants autorises pour acceder au tableau de bord."
                 : "Connectez-vous pour retrouver vos services et suivre vos demandes."}
             </p>
           </div>
 
-          <div className="login-mode-switch" role="tablist" aria-label="Type de connexion">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isAdminMode}
-              className={!isAdminMode ? "is-active" : ""}
-              onClick={() => {
-                setLoginMode("citizen");
-                setError("");
-              }}
-            >
-              <UserRound aria-hidden="true" />
-              Citoyen
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isAdminMode}
-              className={isAdminMode ? "is-active" : ""}
-              onClick={() => {
-                setLoginMode("admin");
-                setError("");
-              }}
-            >
-              <Building2 aria-hidden="true" />
-              Admin
-            </button>
-          </div>
+          {!isRegisterMode && (
+            <div className="login-mode-switch" role="tablist" aria-label="Type de connexion">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isAdminMode}
+                className={!isAdminMode ? "is-active" : ""}
+                onClick={() => {
+                  setLoginMode("citizen");
+                  setError("");
+                }}
+              >
+                <UserRound aria-hidden="true" />
+                Citoyen
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isAdminMode}
+                className={isAdminMode ? "is-active" : ""}
+                onClick={() => {
+                  setLoginMode("admin");
+                  setAuthMode("login");
+                  setError("");
+                }}
+              >
+                <Building2 aria-hidden="true" />
+                Admin
+              </button>
+            </div>
+          )}
 
           {!isAdminMode && (
+            <div className="login-auth-switch">
+              <button
+                type="button"
+                className={!isRegisterMode ? "is-active" : ""}
+                onClick={() => {
+                  setAuthMode("login");
+                  setSignupStep("details");
+                  setError("");
+                }}
+              >
+                Se connecter
+              </button>
+              <button
+                type="button"
+                className={isRegisterMode ? "is-active" : ""}
+                onClick={() => {
+                  setLoginMode("citizen");
+                  setAuthMode("register");
+                  setError("");
+                }}
+              >
+                Creer un compte
+              </button>
+            </div>
+          )}
+
+          {!isAdminMode && !isRegisterMode && (
             <>
               <button
                 type="button"
@@ -244,49 +390,165 @@ export default function LoginPage() {
             </>
           )}
 
-          <form onSubmit={handleSubmit} className="login-form">
-            <div className="login-field">
-              <label htmlFor="username">Adresse e-mail</label>
-              <div className="login-input-wrap">
-                <UserRound aria-hidden="true" />
-                <input
-                  type="email"
-                  id="username"
-                  placeholder={isAdminMode ? "admin@citizen.gov.ma" : "voter email"}
-                  autoComplete="email"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
+          {isRegisterMode ? (
+            signupStep === "details" ? (
+              <form onSubmit={handleRequestSignupCode} className="login-form">
+                <div className="login-field">
+                  <label htmlFor="signup-full-name">Nom complet</label>
+                  <div className="login-input-wrap">
+                    <UserRound aria-hidden="true" />
+                    <input
+                      type="text"
+                      id="signup-full-name"
+                      placeholder="Votre nom complet"
+                      autoComplete="name"
+                      required
+                      value={signupFullName}
+                      onChange={(e) => setSignupFullName(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="login-field">
+                  <label htmlFor="signup-email">Adresse e-mail</label>
+                  <div className="login-input-wrap">
+                    <UserRound aria-hidden="true" />
+                    <input
+                      type="email"
+                      id="signup-email"
+                      placeholder="email@example.com"
+                      autoComplete="email"
+                      required
+                      value={signupEmail}
+                      onChange={(e) => setSignupEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="login-field">
+                  <label htmlFor="signup-password">Mot de passe</label>
+                  <div className="login-input-wrap">
+                    <LockKeyhole aria-hidden="true" />
+                    <input
+                      type="password"
+                      id="signup-password"
+                      placeholder="8 caracteres minimum"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      value={signupPassword}
+                      onChange={(e) => setSignupPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="login-field">
+                  <label htmlFor="signup-confirm-password">Confirmer le mot de passe</label>
+                  <div className="login-input-wrap">
+                    <LockKeyhole aria-hidden="true" />
+                    <input
+                      type="password"
+                      id="signup-confirm-password"
+                      placeholder="Repetez le mot de passe"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      value={signupConfirmPassword}
+                      onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {error && <p className="login-error">{error}</p>}
+
+                <button type="submit" className="btn-submit" disabled={loading}>
+                  {loading ? "Envoi du code..." : "Envoyer le code de verification"}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifySignupCode} className="login-form">
+                {signupMessage && <p className="login-notice">{signupMessage}</p>}
+
+                <div className="login-field">
+                  <label htmlFor="verification-code">Code de verification</label>
+                  <div className="login-input-wrap">
+                    <ShieldCheck aria-hidden="true" />
+                    <input
+                      type="text"
+                      id="verification-code"
+                      placeholder="123456"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      value={verificationCode}
+                      onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    />
+                  </div>
+                </div>
+
+                {error && <p className="login-error">{error}</p>}
+
+                <button type="submit" className="btn-submit" disabled={loading}>
+                  {loading ? "Verification..." : "Verifier et creer le compte"}
+                </button>
+                <button
+                  type="button"
+                  className="login-link-btn"
+                  onClick={() => {
+                    setSignupStep("details");
+                    setVerificationCode("");
+                    setError("");
+                  }}
+                >
+                  Modifier l'adresse e-mail
+                </button>
+              </form>
+            )
+          ) : (
+            <form onSubmit={handleSubmit} className="login-form">
+              <div className="login-field">
+                <label htmlFor="username">Adresse e-mail</label>
+                <div className="login-input-wrap">
+                  <UserRound aria-hidden="true" />
+                  <input
+                    type="email"
+                    id="username"
+                    placeholder={isAdminMode ? "admin@citizen.gov.ma" : "voter email"}
+                    autoComplete="email"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="login-field">
-              <label htmlFor="password">Mot de passe</label>
-              <div className="login-input-wrap">
-                <LockKeyhole aria-hidden="true" />
-                <input
-                  type="password"
-                  id="password"
-                  placeholder="Entrez votre mot de passe"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+              <div className="login-field">
+                <label htmlFor="password">Mot de passe</label>
+                <div className="login-input-wrap">
+                  <LockKeyhole aria-hidden="true" />
+                  <input
+                    type="password"
+                    id="password"
+                    placeholder="Entrez votre mot de passe"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
               </div>
-            </div>
 
-            {error && <p className="login-error">{error}</p>}
+              {error && <p className="login-error">{error}</p>}
 
-            <button type="submit" className="btn-submit" disabled={loading || googleLoading}>
-              {loading
-                ? "Verification en cours..."
-                : isAdminMode
-                  ? "Acceder au tableau de bord"
-                  : "Se connecter"}
-            </button>
-          </form>
+              <button type="submit" className="btn-submit" disabled={loading || googleLoading}>
+                {loading
+                  ? "Verification en cours..."
+                  : isAdminMode
+                    ? "Acceder au tableau de bord"
+                    : "Se connecter"}
+              </button>
+            </form>
+          )}
         </section>
       </section>
     </main>
