@@ -16,7 +16,7 @@ export default function Hero({ lang, onOpenComplaint, onOpenTrack }: HeroProps) 
 
   return (
     <section 
-      className="relative min-h-[580px] w-full flex items-center overflow-hidden bg-[#FAF8F2] border-b border-gov-surface-border"
+      className="relative min-h-[580px] w-full flex items-center overflow-hidden bg-[#FAF8F2]"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Decorative Zellige Pattern Overlay at super low opacity */}
