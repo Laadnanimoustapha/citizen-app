@@ -161,22 +161,6 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
             </button>
           </form>
           
-          <div className="mt-3 flex flex-wrap gap-2 text-xs text-gov-text-secondary">
-            <span className="font-medium">{isRtl ? 'أرقام مرجعية تجريبية:' : 'Références de test:'}</span>
-            <button 
-              onClick={() => { setRefInput('CIT-2026-1944'); handleSearch('CIT-2026-1944'); }}
-              className="font-mono text-gov-primary hover:underline hover:text-gov-primary-hover font-bold"
-            >
-              CIT-2026-1944 (Resolved)
-            </button>
-            <span className="opacity-50">|</span>
-            <button 
-              onClick={() => { setRefInput('CIT-2026-8800'); handleSearch('CIT-2026-8800'); }}
-              className="font-mono text-gov-primary hover:underline hover:text-gov-primary-hover font-bold"
-            >
-              CIT-2026-8800 (Review)
-            </button>
-          </div>
         </div>
 
         {/* Content & Results Panel */}
