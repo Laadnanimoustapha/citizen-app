@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server";
+import {
+  AUTH_SESSION_COOKIE,
+  AUTH_SESSION_MAX_AGE,
+  createAuthSession,
+} from "@/lib/authSession";
 
 export async function POST(request: Request) {
   try {
@@ -24,7 +29,31 @@ export async function POST(request: Request) {
     }
 
     const result = await response.json();
-    return NextResponse.json(result);
+    const role = result.role === "admin" ? "admin" : "citizen";
+    const sessionEmail = String(result.email || email).trim().toLowerCase();
+    const nextResponse = NextResponse.json({
+      ...result,
+      email: sessionEmail,
+      role,
+    });
+
+    nextResponse.cookies.set(
+      AUTH_SESSION_COOKIE,
+      createAuthSession({
+        email: sessionEmail,
+        full_name: result.full_name,
+        role,
+      }),
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: new URL(request.url).protocol === "https:",
+        maxAge: AUTH_SESSION_MAX_AGE,
+        path: "/",
+      }
+    );
+
+    return nextResponse;
   } catch (error: any) {
     console.error("Next.js login handler failed:", error);
     return NextResponse.json(

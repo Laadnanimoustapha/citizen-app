@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Language, translations } from "../../lib/translations";
+import { clearClientAuthSession } from "../../lib/clientAuth";
 
 interface Complaint {
   id: number;
@@ -371,10 +372,13 @@ export default function AdminPage() {
     printWindow.document.close();
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("ecitizen_logged_in");
-    sessionStorage.removeItem("ecitizen_user_role");
-    router.push("/login");
+  const handleLogout = async () => {
+    clearClientAuthSession();
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/login");
+    }
   };
 
   const toggleLanguage = () => {

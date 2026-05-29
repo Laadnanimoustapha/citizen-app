@@ -9,12 +9,30 @@ import Stats from '../components/Stats';
 import Footer from '../components/Footer';
 import ComplaintModal from '../components/ComplaintModal';
 import { Language } from '../lib/translations';
+import {
+  consumeComplaintIntentFromUrl,
+  getCitizenSessionEmail,
+  getComplaintLoginHref,
+} from '../lib/clientAuth';
 
 export default function Home() {
   const router = useRouter();
   const [lang, setLang] = useState<Language>('fr');
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
+  const [complaintEmail, setComplaintEmail] = useState('');
   const [mounted, setMounted] = useState(false);
+
+  const handleOpenComplaint = () => {
+    const email = getCitizenSessionEmail();
+
+    if (!email) {
+      router.push(getComplaintLoginHref());
+      return;
+    }
+
+    setComplaintEmail(email);
+    setIsComplaintOpen(true);
+  };
 
   // Sync document language and direction with state
   useEffect(() => {
@@ -32,6 +50,18 @@ export default function Home() {
     if (savedLang) {
       setLang(savedLang);
     }
+
+    const shouldOpenComplaint = new URLSearchParams(window.location.search).get('complaint') === '1';
+    if (shouldOpenComplaint) {
+      const email = getCitizenSessionEmail();
+      if (email) {
+        consumeComplaintIntentFromUrl();
+        setComplaintEmail(email);
+        setIsComplaintOpen(true);
+      } else {
+        router.replace(getComplaintLoginHref());
+      }
+    }
   }, [router]);
 
   useEffect(() => {
@@ -44,10 +74,6 @@ export default function Home() {
 
   const toggleLanguage = (newLang: Language) => {
     setLang(newLang);
-  };
-
-  const handleOpenComplaint = () => {
-    setIsComplaintOpen(true);
   };
 
   // Prevent flash during mount
@@ -102,7 +128,8 @@ export default function Home() {
       <ComplaintModal 
         isOpen={isComplaintOpen} 
         onClose={() => setIsComplaintOpen(false)} 
-        lang={lang} 
+        lang={lang}
+        userEmail={complaintEmail}
       />
     </div>
   );

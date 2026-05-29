@@ -2,11 +2,22 @@ import { NextResponse } from "next/server";
 import { generateComplaintPDFBuffer } from "../../../../lib/pdfGenerator";
 import { sendEmail } from "../../../../lib/mailer";
 import { buildComplaintConfirmationEmail } from "../../../../lib/emailTemplates";
+import { getAuthSessionFromCookieHeader } from "@/lib/authSession";
 
 export async function POST(request: Request) {
   try {
+    const session = getAuthSessionFromCookieHeader(request.headers.get("cookie"));
+
+    if (!session || session.role !== "citizen") {
+      return NextResponse.json(
+        { success: false, error: "Login required before submitting a complaint." },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const { fullName, cin, phone, email, compType, ministry, description, files } = body;
+    const { fullName, cin, phone, compType, ministry, description, files } = body;
+    const email = session.email;
 
     // 1. Generate reference number CIT-2026-XXXX in Next.js
     const randomId = Math.floor(1000 + Math.random() * 9000).toString();

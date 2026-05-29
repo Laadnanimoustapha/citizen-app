@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { translations, Language } from '../lib/translations';
+import { clearClientAuthSession } from '../lib/clientAuth';
 
 interface HeaderProps {
   lang: Language;
@@ -55,6 +56,18 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
 
   const toggleLanguage = () => {
     setLang(lang === 'fr' ? 'ar' : 'fr');
+  };
+
+  const handleLogout = async () => {
+    clearClientAuthSession();
+    setIsLoggedIn(false);
+    setIsAdmin(false);
+
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.reload();
+    }
   };
 
   return (
@@ -141,13 +154,7 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
           <div className="hidden lg:flex items-center gap-3">
             {isLoggedIn ? (
               <button 
-                onClick={() => {
-                  sessionStorage.removeItem("ecitizen_logged_in");
-                  sessionStorage.removeItem("ecitizen_user_role");
-                  setIsLoggedIn(false);
-                  setIsAdmin(false);
-                  window.location.reload();
-                }}
+                onClick={handleLogout}
                 className="text-red-700 border border-red-200 hover:bg-red-50 hover:border-red-300 font-bold text-xs py-2.5 px-5 rounded-md transition-all duration-200 flex items-center gap-1.5 shadow-sm font-arabic"
               >
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -229,11 +236,7 @@ export default function Header({ lang, setLang, onOpenComplaint, onOpenTrack }: 
                 <button 
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    sessionStorage.removeItem("ecitizen_logged_in");
-                    sessionStorage.removeItem("ecitizen_user_role");
-                    setIsLoggedIn(false);
-                    setIsAdmin(false);
-                    window.location.reload();
+                    void handleLogout();
                   }}
                   className="text-red-700 border border-red-200 text-center font-bold text-xs py-2.5 rounded-md flex items-center justify-center gap-1"
                 >

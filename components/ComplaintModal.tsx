@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { translations, Language } from '../lib/translations';
 
 interface ComplaintModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang: Language;
+  userEmail: string;
 }
 
-export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModalProps) {
+export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: ComplaintModalProps) {
   const [step, setStep] = useState(1);
   const [fullName, setFullName] = useState('');
   const [cin, setCin] = useState('');
@@ -24,6 +25,12 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
   const [submitting, setSubmitting] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const [pdfBase64, setPdfBase64] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setEmail(userEmail);
+    }
+  }, [isOpen, userEmail]);
 
   if (!isOpen) return null;
 
@@ -64,7 +71,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!consent) return;
+    if (!consent || !userEmail) return;
 
     setSubmitting(true);
 
@@ -89,7 +96,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
           fullName,
           cin,
           phone,
-          email,
+          email: userEmail,
           compType,
           ministry,
           description,
@@ -148,7 +155,7 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
     setFullName('');
     setCin('');
     setPhone('');
-    setEmail('');
+    setEmail(userEmail);
     setCompType('Service Qualité');
     setMinistry('Interior');
     setDescription('');
@@ -269,10 +276,13 @@ export default function ComplaintModal({ isOpen, onClose, lang }: ComplaintModal
                     type="email" 
                     required 
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-gov-surface-border rounded-md bg-gov-surface-alt/50 focus:outline-none focus:border-gov-primary focus:bg-white text-sm transition-colors duration-200"
+                    readOnly
+                    className="w-full px-3 py-2 border border-gov-surface-border rounded-md bg-gov-surface-alt text-sm text-gov-text-secondary cursor-not-allowed"
                     placeholder="email@example.com"
                   />
+                  <span className="text-[10px] text-gov-text-secondary font-medium">
+                    {isRtl ? "يتم استعمال بريد حسابك المتصل ولا يمكن تغييره." : "L'e-mail du compte connecte est utilise et ne peut pas etre modifie."}
+                  </span>
                 </div>
               </div>
 

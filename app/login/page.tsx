@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Building2, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import {
+  rememberLoginNextFromUrl,
+  storeClientAuthSession,
+  takeLoginNext,
+} from "@/lib/clientAuth";
 import "./login.css";
 
 type LoginMode = "citizen" | "admin";
@@ -19,6 +24,8 @@ export default function LoginPage() {
   const isAdminMode = loginMode === "admin";
 
   useEffect(() => {
+    rememberLoginNextFromUrl();
+
     const params = new URLSearchParams(window.location.search);
     const googleStatus = params.get("google");
     const googleError = params.get("google_error");
@@ -56,9 +63,17 @@ export default function LoginPage() {
           }
 
           const role = result.role === "admin" ? "admin" : "citizen";
-          sessionStorage.setItem("ecitizen_user_role", role);
-          sessionStorage.setItem("ecitizen_logged_in", "true");
-          router.replace(role === "admin" ? "/admin" : "/");
+          storeClientAuthSession({
+            email: result.email,
+            fullName: result.full_name,
+            role,
+          });
+          if (role === "admin") {
+            takeLoginNext("/admin");
+            router.replace("/admin");
+          } else {
+            router.replace(takeLoginNext("/"));
+          }
         })
         .catch((err) => {
           const message = err instanceof Error ? err.message : "La connexion Google a echoue.";
@@ -104,9 +119,17 @@ export default function LoginPage() {
         throw new Error("Ce compte ne dispose pas d'un acces administrateur.");
       }
 
-      sessionStorage.setItem("ecitizen_user_role", role);
-      sessionStorage.setItem("ecitizen_logged_in", "true");
-      router.push(role === "admin" ? "/admin" : "/");
+      storeClientAuthSession({
+        email: result.email || username,
+        fullName: result.full_name,
+        role,
+      });
+      if (role === "admin") {
+        takeLoginNext("/admin");
+        router.push("/admin");
+      } else {
+        router.push(takeLoginNext("/"));
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Identifiants incorrects";
       setError(message);

@@ -6,6 +6,11 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ComplaintModal from '../../components/ComplaintModal';
 import { translations, Language } from '../../lib/translations';
+import {
+  consumeComplaintIntentFromUrl,
+  getCitizenSessionEmail,
+  getComplaintLoginHref,
+} from '../../lib/clientAuth';
 
 interface ComplaintRecord {
   ref: string;
@@ -24,6 +29,7 @@ export default function TrackPage() {
   const router = useRouter();
   const [lang, setLang] = useState<Language>('fr');
   const [isComplaintOpen, setIsComplaintOpen] = useState(false);
+  const [complaintEmail, setComplaintEmail] = useState('');
   const [mounted, setMounted] = useState(false);
 
   const [refInput, setRefInput] = useState('');
@@ -35,6 +41,18 @@ export default function TrackPage() {
   const [decisionError, setDecisionError] = useState('');
   const t = translations[lang];
   const isRtl = lang === 'ar';
+
+  const handleOpenComplaint = () => {
+    const email = getCitizenSessionEmail();
+
+    if (!email) {
+      router.push(getComplaintLoginHref());
+      return;
+    }
+
+    setComplaintEmail(email);
+    setIsComplaintOpen(true);
+  };
 
   const handleSearch = async (reference: string, currentLang: Language = lang) => {
     if (!reference.trim()) return;
@@ -142,6 +160,18 @@ export default function TrackPage() {
       setRefInput(refParam);
       handleSearch(refParam, savedLang || 'fr');
     }
+
+    const shouldOpenComplaint = params.get('complaint') === '1';
+    if (shouldOpenComplaint) {
+      const email = getCitizenSessionEmail();
+      if (email) {
+        consumeComplaintIntentFromUrl();
+        setComplaintEmail(email);
+        setIsComplaintOpen(true);
+      } else {
+        router.replace(getComplaintLoginHref());
+      }
+    }
   }, [router]);
 
   useEffect(() => {
@@ -190,7 +220,7 @@ export default function TrackPage() {
       <Header
         lang={lang}
         setLang={setLang}
-        onOpenComplaint={() => setIsComplaintOpen(true)}
+        onOpenComplaint={handleOpenComplaint}
         onOpenTrack={() => {}}
       />
 
@@ -527,7 +557,7 @@ export default function TrackPage() {
 
       <Footer
         lang={lang}
-        onOpenComplaint={() => setIsComplaintOpen(true)}
+        onOpenComplaint={handleOpenComplaint}
         onOpenTrack={() => {}}
       />
 
@@ -535,6 +565,7 @@ export default function TrackPage() {
         isOpen={isComplaintOpen}
         onClose={() => setIsComplaintOpen(false)}
         lang={lang}
+        userEmail={complaintEmail}
       />
     </div>
   );

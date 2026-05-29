@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  AUTH_SESSION_COOKIE,
+  AUTH_SESSION_MAX_AGE,
+  createAuthSession,
+} from "@/lib/authSession";
 import { verifyGoogleSession } from "@/lib/googleOAuth";
 
 export const runtime = "nodejs";
@@ -24,6 +29,22 @@ export async function GET(request: NextRequest) {
   try {
     const session = verifyGoogleSession(sessionValue);
     const successResponse = NextResponse.json(session);
+
+    successResponse.cookies.set(
+      AUTH_SESSION_COOKIE,
+      createAuthSession({
+        email: session.email,
+        full_name: session.full_name,
+        role: session.role,
+      }),
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+        maxAge: AUTH_SESSION_MAX_AGE,
+        path: "/",
+      }
+    );
 
     successResponse.cookies.set("google_login_result", "", {
       httpOnly: true,
