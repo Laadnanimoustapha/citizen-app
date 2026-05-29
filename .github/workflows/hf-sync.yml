@@ -19,6 +19,13 @@ jobs:
         with:
           fetch-depth: 0 # Required for git subtree to work
 
+      - name: Install Hugging Face Xet support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/huggingface/xet-core/refs/heads/main/git_xet/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Push backend directory to Hugging Face
         env:
           # You must add HF_TOKEN as a Repository Secret in GitHub
@@ -30,6 +37,7 @@ jobs:
           # Configure Git
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
+          git xet install
           
           echo "Cloning Hugging Face Space repository..."
           # Ensure the token has no hidden trailing newlines or spaces which break the clone URL
@@ -46,6 +54,11 @@ jobs:
           cp -R ../backend/* .
           # Also copy hidden files if they exist (like .env.example)
           cp -R ../backend/.[!.]* . 2>/dev/null || true
+
+          # Hugging Face rejects ML binary files pushed as plain Git blobs.
+          # Track model/data artifacts with Xet before staging them.
+          git xet track "*.keras"
+          git xet track "*.pkl"
           
           echo "Committing and pushing changes..."
           git add .
