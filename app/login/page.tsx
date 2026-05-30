@@ -187,8 +187,8 @@ export default function LoginPage() {
       }
 
       setSignupPassword(result.password);
-      setSignupConfirmPassword(result.password);
-      setSignupMessage("Mot de passe REMAKA genere.");
+      setSignupConfirmPassword("");
+      setSignupMessage("Mot de passe REMAKA genere. Veuillez le confirmer.");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Impossible de generer un mot de passe.";
       setError(message);
