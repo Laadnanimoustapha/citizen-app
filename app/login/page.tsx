@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Building2, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, Building2, LockKeyhole, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import {
   rememberLoginNextFromUrl,
   storeClientAuthSession,
@@ -33,6 +33,7 @@ export default function LoginPage() {
   const [verificationCode, setVerificationCode] = useState("");
   const [signupMessage, setSignupMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [aiPasswordLoading, setAiPasswordLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -161,6 +162,36 @@ export default function LoginPage() {
       role: "citizen",
     });
     router.push(takeLoginNext("/"));
+  };
+
+  const handleGenerateSignupPassword = async () => {
+    setAiPasswordLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/auth/password/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ length: 20, temperature: 0.4 }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success || !result.password) {
+        throw new Error(result.error || "Impossible de generer un mot de passe.");
+      }
+
+      setSignupPassword(result.password);
+      setSignupConfirmPassword(result.password);
+      setSignupMessage("Mot de passe REMAKA genere.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Impossible de generer un mot de passe.";
+      setError(message);
+    } finally {
+      setAiPasswordLoading(false);
+    }
   };
 
   const handleRequestSignupCode = async (e: React.FormEvent) => {
@@ -427,18 +458,34 @@ export default function LoginPage() {
 
                 <div className="login-field">
                   <label htmlFor="signup-password">Mot de passe</label>
-                  <div className="login-input-wrap">
-                    <LockKeyhole aria-hidden="true" />
-                    <input
-                      type="password"
-                      id="signup-password"
-                      placeholder="8 caracteres minimum"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                    />
+                  <div className="login-password-row">
+                    <div className="login-input-wrap">
+                      <LockKeyhole aria-hidden="true" />
+                      <input
+                        type="password"
+                        id="signup-password"
+                        placeholder="8 caracteres minimum"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={signupPassword}
+                        onChange={(e) => {
+                          setSignupPassword(e.target.value);
+                          setSignupMessage("");
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="login-ai-password-btn"
+                      onClick={handleGenerateSignupPassword}
+                      disabled={aiPasswordLoading || loading}
+                      title="Generer avec REMAKA"
+                      aria-label="Generer un mot de passe avec REMAKA"
+                    >
+                      <Sparkles aria-hidden="true" />
+                      <span>{aiPasswordLoading ? "Generation..." : "REMAKA"}</span>
+                    </button>
                   </div>
                 </div>
 
@@ -454,14 +501,18 @@ export default function LoginPage() {
                       required
                       minLength={8}
                       value={signupConfirmPassword}
-                      onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setSignupConfirmPassword(e.target.value);
+                        setSignupMessage("");
+                      }}
                     />
                   </div>
                 </div>
 
+                {signupMessage && <p className="login-notice">{signupMessage}</p>}
                 {error && <p className="login-error">{error}</p>}
 
-                <button type="submit" className="btn-submit" disabled={loading}>
+                <button type="submit" className="btn-submit" disabled={loading || aiPasswordLoading}>
                   {loading ? "Envoi du code..." : "Envoyer le code de verification"}
                 </button>
               </form>

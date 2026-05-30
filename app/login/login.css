@@ -395,6 +395,50 @@
   color: rgba(107, 99, 85, 0.58);
 }
 
+.login-password-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.login-ai-password-btn {
+  min-width: 122px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 8px;
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--clr-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.login-ai-password-btn:hover {
+  border-color: rgba(212, 175, 55, 0.78);
+  background: rgba(212, 175, 55, 0.18);
+}
+
+.login-ai-password-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.login-ai-password-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
 .login-error {
   margin: 0;
   padding: 10px 12px;
@@ -499,6 +543,14 @@
 
   .login-auth-switch {
     grid-template-columns: 1fr;
+  }
+
+  .login-password-row {
+    grid-template-columns: 1fr;
+  }
+
+  .login-ai-password-btn {
+    width: 100%;
   }
 
   .login-card {

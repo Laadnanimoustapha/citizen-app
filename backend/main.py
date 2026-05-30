@@ -34,6 +34,14 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
 
+class PasswordGenerateRequest(BaseModel):
+    length: int = 20
+    temperature: float = 0.4
+
+class PasswordGenerateResponse(BaseModel):
+    success: bool
+    password: str
+
 class LoginResponse(BaseModel):
     success: bool
     full_name: str
@@ -68,6 +76,23 @@ def welcom():
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
+
+@app.post("/auth/password/generate", response_model=PasswordGenerateResponse)
+def generate_password(req: PasswordGenerateRequest):
+    try:
+        from SGP import generate_ai_password
+
+        password = generate_ai_password(
+            length=req.length,
+            temperature=req.temperature,
+        )
+        return PasswordGenerateResponse(success=True, password=password)
+    except Exception as e:
+        print(f"REMAKA password generation failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="AI password generation failed"
+        )
 
 @app.post("/auth/login", response_model=LoginResponse)
 def login(req: LoginRequest):
