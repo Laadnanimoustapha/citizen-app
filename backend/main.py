@@ -13,26 +13,6 @@ from storage import upload_base64_file
 
 load_dotenv()
 
-# Execute schema migration on startup to ensure columns exist
-try:
-    # Check if columns exist by trying to run select. If it fails, add them.
-    try:
-        execute_query("SELECT resolution_details, signatory FROM complaints LIMIT 1", is_select=True)
-    except Exception:
-        # Alter table to add columns
-        try:
-            execute_query("ALTER TABLE complaints ADD COLUMN resolution_details TEXT")
-            print("Successfully added resolution_details column.")
-        except Exception as e:
-            print(f"Could not add resolution_details: {e}")
-        try:
-            execute_query("ALTER TABLE complaints ADD COLUMN signatory VARCHAR(255)")
-            print("Successfully added signatory column.")
-        except Exception as e:
-            print(f"Could not add signatory: {e}")
-except Exception as e:
-    print(f"Schema migration skipped or failed: {e}")
-
 app = FastAPI(title="E-Citizen Backend API")
 
 # Enable CORS for Next.js frontend
@@ -80,6 +60,10 @@ class ComplaintSubmitResponse(BaseModel):
     success: bool
     reference_number: str
     complaint_id: int
+
+@app.get("/")
+def welcom():
+    return {"server status" : "runing"}
 
 @app.get("/health")
 def health_check():
