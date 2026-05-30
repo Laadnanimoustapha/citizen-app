@@ -283,7 +283,21 @@ export default function LoginPage() {
         throw new Error(result.error || "Code de verification invalide.");
       }
 
-      finishCitizenAuth(result);
+      if (isGoogleVerify) {
+        const role = result.role === "admin" ? "admin" : "citizen";
+        storeClientAuthSession({
+          email: result.email,
+          fullName: result.full_name,
+          role,
+        });
+        if (role === "admin") {
+          router.push("/admin");
+        } else {
+          router.push(takeLoginNext("/"));
+        }
+      } else {
+        finishCitizenAuth(result);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Code de verification invalide.";
       setError(message);

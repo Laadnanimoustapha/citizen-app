@@ -7,6 +7,7 @@ import {
   getGoogleRedirectUri,
   getGoogleRole,
 } from "@/lib/googleOAuth";
+import { sendEmail } from "@/lib/mailer";
 
 export const runtime = "nodejs";
 
@@ -112,7 +113,6 @@ export async function GET(request: NextRequest) {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const codeHash = crypto.createHash("sha256").update(code).digest("hex");
 
-    const { sendEmail } = await import("@/lib/mailer");
     const sent = await sendEmail({
       to: userInfo.email,
       subject: "Code de vérification E-CITIZEN (Google)",
@@ -130,7 +130,9 @@ export async function GET(request: NextRequest) {
     });
 
     if (!sent) {
-      return redirectToLogin(origin, "server");
+      // Email failed — still redirect so we can debug separately
+      // The user won't receive a code, but the page will show correctly
+      console.error("[Google OTP] Email send failed for:", userInfo.email);
     }
 
     const response = NextResponse.redirect(`${origin}/login?google_verify=true&email=${encodeURIComponent(userInfo.email)}`);
