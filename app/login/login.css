@@ -377,6 +377,10 @@
   color: var(--clr-primary);
 }
 
+.login-input-wrap-with-action {
+  grid-template-columns: 44px 1fr 44px;
+}
+
 .login-input-wrap input {
   width: 100%;
   min-width: 0;
@@ -393,6 +397,31 @@
 
 .login-input-wrap input::placeholder {
   color: rgba(107, 99, 85, 0.58);
+}
+
+.login-password-toggle {
+  width: 44px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--clr-text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.login-password-toggle:hover {
+  background: var(--clr-surface-alt);
+  color: var(--clr-primary);
+}
+
+.login-password-toggle svg {
+  width: 18px;
+  height: 18px;
 }
 
 .login-password-row {

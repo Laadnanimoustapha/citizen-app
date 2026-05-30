@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Building2, LockKeyhole, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { ArrowLeft, Building2, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import {
   rememberLoginNextFromUrl,
   storeClientAuthSession,
@@ -36,6 +36,9 @@ export default function LoginPage() {
   const [aiPasswordLoading, setAiPasswordLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
 
   const isAdminMode = loginMode === "admin";
   const isRegisterMode = authMode === "register";
@@ -459,10 +462,10 @@ export default function LoginPage() {
                 <div className="login-field">
                   <label htmlFor="signup-password">Mot de passe</label>
                   <div className="login-password-row">
-                    <div className="login-input-wrap">
+                    <div className="login-input-wrap login-input-wrap-with-action">
                       <LockKeyhole aria-hidden="true" />
                       <input
-                        type="password"
+                        type={showSignupPassword ? "text" : "password"}
                         id="signup-password"
                         placeholder="8 caracteres minimum"
                         autoComplete="new-password"
@@ -474,6 +477,15 @@ export default function LoginPage() {
                           setSignupMessage("");
                         }}
                       />
+                      <button
+                        type="button"
+                        className="login-password-toggle"
+                        onClick={() => setShowSignupPassword((current) => !current)}
+                        aria-label={showSignupPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                        title={showSignupPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                      >
+                        {showSignupPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                      </button>
                     </div>
                     <button
                       type="button"
@@ -491,10 +503,10 @@ export default function LoginPage() {
 
                 <div className="login-field">
                   <label htmlFor="signup-confirm-password">Confirmer le mot de passe</label>
-                  <div className="login-input-wrap">
+                  <div className="login-input-wrap login-input-wrap-with-action">
                     <LockKeyhole aria-hidden="true" />
                     <input
-                      type="password"
+                      type={showSignupConfirmPassword ? "text" : "password"}
                       id="signup-confirm-password"
                       placeholder="Repetez le mot de passe"
                       autoComplete="new-password"
@@ -506,6 +518,15 @@ export default function LoginPage() {
                         setSignupMessage("");
                       }}
                     />
+                    <button
+                      type="button"
+                      className="login-password-toggle"
+                      onClick={() => setShowSignupConfirmPassword((current) => !current)}
+                      aria-label={showSignupConfirmPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                      title={showSignupConfirmPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    >
+                      {showSignupConfirmPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                    </button>
                   </div>
                 </div>
 
@@ -575,10 +596,10 @@ export default function LoginPage() {
 
               <div className="login-field">
                 <label htmlFor="password">Mot de passe</label>
-                <div className="login-input-wrap">
+                <div className="login-input-wrap login-input-wrap-with-action">
                   <LockKeyhole aria-hidden="true" />
                   <input
-                    type="password"
+                    type={showLoginPassword ? "text" : "password"}
                     id="password"
                     placeholder="Entrez votre mot de passe"
                     autoComplete="current-password"
@@ -586,6 +607,15 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
+                  <button
+                    type="button"
+                    className="login-password-toggle"
+                    onClick={() => setShowLoginPassword((current) => !current)}
+                    aria-label={showLoginPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    title={showLoginPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  >
+                    {showLoginPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </button>
                 </div>
               </div>
 
