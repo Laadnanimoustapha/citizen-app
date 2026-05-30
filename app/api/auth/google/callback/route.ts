@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import {
   createGoogleSession,
   getGoogleClientId,
@@ -104,6 +105,32 @@ export async function GET(request: NextRequest) {
 
     if (requestedMode === "admin" && role !== "admin") {
       return redirectToLogin(origin, "admin");
+    }
+
+    // Ensure the Google user is stored in the database
+    try {
+      const backendUrl = process.env.HF_BACKEND_URL;
+      if (backendUrl) {
+        const registerUrl = `${backendUrl}/auth/register`;
+        // Generate a random secure password for the Google user
+        const randomPassword = crypto.randomUUID() + crypto.randomUUID(); 
+        
+        await fetch(registerUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fullName: userInfo.name || userInfo.email.split("@")[0],
+            email: userInfo.email,
+            password: randomPassword,
+          }),
+        });
+        // We ignore the response. If it's 409 Conflict, the user already exists.
+        // If it succeeds, the user is now stored in the database.
+      }
+    } catch (e) {
+      console.error("Failed to sync Google user to database:", e);
     }
 
     const response = NextResponse.redirect(`${origin}/login?google=complete`);
