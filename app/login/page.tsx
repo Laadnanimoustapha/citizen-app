@@ -39,6 +39,7 @@ export default function LoginPage() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
+  const [isGoogleVerify, setIsGoogleVerify] = useState(false);
 
   const isAdminMode = loginMode === "admin";
   const isRegisterMode = authMode === "register";
@@ -49,6 +50,18 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search);
     const googleStatus = params.get("google");
     const googleError = params.get("google_error");
+    const googleVerify = params.get("google_verify");
+    const googleEmail = params.get("email");
+
+    if (googleVerify === "true") {
+      setLoginMode("citizen");
+      setAuthMode("register");
+      setSignupStep("verify");
+      setIsGoogleVerify(true);
+      setSignupMessage(`Un code de verification Google a ete envoye a ${googleEmail || "votre adresse e-mail"}.`);
+      window.history.replaceState({}, "", "/login");
+      return;
+    }
 
     if (!googleStatus && !googleError) {
       return;
@@ -255,7 +268,8 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/register/verify", {
+      const endpoint = isGoogleVerify ? "/api/auth/google/verify" : "/api/auth/register/verify";
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -561,19 +575,21 @@ export default function LoginPage() {
                 {error && <p className="login-error">{error}</p>}
 
                 <button type="submit" className="btn-submit" disabled={loading}>
-                  {loading ? "Verification..." : "Verifier et creer le compte"}
+                  {loading ? "Verification..." : isGoogleVerify ? "Verifier la connexion Google" : "Verifier et creer le compte"}
                 </button>
-                <button
-                  type="button"
-                  className="login-link-btn"
-                  onClick={() => {
-                    setSignupStep("details");
-                    setVerificationCode("");
-                    setError("");
-                  }}
-                >
-                  Modifier l'adresse e-mail
-                </button>
+                {!isGoogleVerify && (
+                  <button
+                    type="button"
+                    className="login-link-btn"
+                    onClick={() => {
+                      setSignupStep("details");
+                      setVerificationCode("");
+                      setError("");
+                    }}
+                  >
+                    Modifier l'adresse e-mail
+                  </button>
+                )}
               </form>
             )
           ) : (

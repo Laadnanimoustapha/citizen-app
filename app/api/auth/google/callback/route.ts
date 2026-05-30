@@ -107,46 +107,47 @@ export async function GET(request: NextRequest) {
       return redirectToLogin(origin, "admin");
     }
 
-    // Ensure the Google user is stored in the database
-    try {
-      const backendUrl = process.env.HF_BACKEND_URL;
-      if (backendUrl) {
-        const registerUrl = `${backendUrl}/auth/register`;
-        // Generate a random secure password for the Google user
-        const randomPassword = crypto.randomUUID() + crypto.randomUUID(); 
-        
-        await fetch(registerUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            fullName: userInfo.name || userInfo.email.split("@")[0],
-            email: userInfo.email,
-            password: randomPassword,
-          }),
-        });
-        // We ignore the response. If it's 409 Conflict, the user already exists.
-        // If it succeeds, the user is now stored in the database.
-      }
-    } catch (e) {
-      console.error("Failed to sync Google user to database:", e);
+    // Removed immediate backend sync since it will be done after OTP verification
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+
+    const { sendEmail } = await import("@/lib/mailer");
+    const sent = await sendEmail({
+      to: userInfo.email,
+      subject: "Code de vérification E-CITIZEN (Google)",
+      html: `
+        <div style="font-family:Arial,sans-serif;line-height:1.6;color:#083D30">
+          <h2 style="margin:0 0 12px">Vérification de votre compte E-CITIZEN</h2>
+          <p>Bonjour ${userInfo.name || userInfo.email.split("@")[0]},</p>
+          <p>Utilisez le code suivant pour confirmer votre connexion Google :</p>
+          <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
+            ${code}
+          </div>
+          <p>Ce code expire dans 10 minutes.</p>
+        </div>
+      `,
+    });
+
+    if (!sent) {
+      return redirectToLogin(origin, "server");
     }
 
-    const response = NextResponse.redirect(`${origin}/login?google=complete`);
+    const response = NextResponse.redirect(`${origin}/login?google_verify=true&email=${encodeURIComponent(userInfo.email)}`);
     const sessionValue = createGoogleSession({
       email: userInfo.email,
       full_name: userInfo.name || userInfo.email,
       role,
+      codeHash,
     });
 
     clearOAuthCookies(response);
-    response.cookies.set("google_login_result", sessionValue, {
+    response.cookies.set("google_verify_session", sessionValue, {
       httpOnly: true,
       sameSite: "lax",
       secure: requestUrl.protocol === "https:",
-      maxAge: 300,
-      path: "/api/auth/google/session",
+      maxAge: 600, // 10 minutes
+      path: "/",
     });
 
     return response;
