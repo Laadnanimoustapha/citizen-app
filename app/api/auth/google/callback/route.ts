@@ -110,8 +110,8 @@ export async function GET(request: NextRequest) {
 
     // Removed immediate backend sync since it will be done after OTP verification
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const codeHash = crypto.createHash("sha256").update(otpCode).digest("hex");
 
     const sent = await sendEmail({
       to: userInfo.email,
@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
           <p>Bonjour ${userInfo.name || userInfo.email.split("@")[0]},</p>
           <p>Utilisez le code suivant pour confirmer votre connexion Google :</p>
           <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
-            ${code}
+            ${otpCode}
           </div>
           <p>Ce code expire dans 10 minutes.</p>
         </div>
