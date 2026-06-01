@@ -615,7 +615,7 @@ export default function LoginPage() {
                   <input
                     type="email"
                     id="username"
-                    placeholder={isAdminMode ? "admin@citizen.gov.ma" : "voter email"}
+                    placeholder={isAdminMode ? "" : "voter email"}
                     autoComplete="email"
                     required
                     value={username}
