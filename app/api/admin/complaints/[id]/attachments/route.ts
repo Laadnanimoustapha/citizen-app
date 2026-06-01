@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
+import { getAuthSessionFromCookieHeader } from "@/lib/authSession";
+import { getAdminBackendHeaders } from "@/lib/adminAuth";
 
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
+  const session = getAuthSessionFromCookieHeader(request.headers.get("cookie"));
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = params;
     const backendUrl = process.env.HF_BACKEND_URL;
@@ -11,16 +18,14 @@ export async function GET(
 
     const response = await fetch(attachmentsUrl, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      next: { revalidate: 0 }
+      headers: getAdminBackendHeaders(),
+      next: { revalidate: 0 },
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
+      console.error(`[Admin] Backend attachments error: HTTP ${response.status}`);
       return NextResponse.json(
-        { success: false, error: `Backend error: ${errorText}` },
+        { success: false, error: "Failed to fetch attachments." },
         { status: response.status }
       );
     }
@@ -30,7 +35,7 @@ export async function GET(
   } catch (error: any) {
     console.error("Next.js admin attachments proxy failed:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Internal server error" },
+      { success: false, error: "An internal error occurred." },
       { status: 500 }
     );
   }

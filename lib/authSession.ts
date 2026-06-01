@@ -16,14 +16,20 @@ function cleanEnv(value: string | undefined) {
   return (value || "").trim().replace(/^["']|["']$/g, "");
 }
 
-function getSessionSecret() {
-  return (
+function getSessionSecret(): string {
+  const secret =
     cleanEnv(process.env.AUTH_SESSION_SECRET) ||
-    cleanEnv(process.env.GOOGLE_SESSION_SECRET) ||
     cleanEnv(process.env.NEXTAUTH_SECRET) ||
-    cleanEnv(process.env.AUTH_SECRET) ||
-    "ecitizen-local-session-secret"
-  );
+    cleanEnv(process.env.AUTH_SECRET);
+
+  if (!secret) {
+    throw new Error(
+      "AUTH_SESSION_SECRET is not set. " +
+      "Add it to your Vercel environment variables before deploying."
+    );
+  }
+
+  return secret;
 }
 
 function toBase64Url(input: string | Buffer) {

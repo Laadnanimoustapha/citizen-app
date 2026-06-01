@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
 
     // Removed immediate backend sync since it will be done after OTP verification
 
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpCode = (100000 + crypto.randomInt(0, 900000)).toString();
     const codeHash = crypto.createHash("sha256").update(otpCode).digest("hex");
 
     const sent = await sendEmail({

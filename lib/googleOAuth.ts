@@ -62,13 +62,22 @@ export function getGoogleRedirectUri(requestOrigin: string) {
   return `${origin.replace(/\/+$/, "")}/api/auth/google/callback`;
 }
 
-export function getGoogleSessionSecret() {
-  return cleanEnv(
+export function getGoogleSessionSecret(): string {
+  const secret = cleanEnv(
     process.env.GOOGLE_SESSION_SECRET ||
-      process.env.AUTH_SECRET ||
+      process.env.AUTH_SESSION_SECRET ||
       process.env.NEXTAUTH_SECRET ||
-      getGoogleClientSecret()
+      process.env.AUTH_SECRET
   );
+
+  if (!secret) {
+    throw new Error(
+      "GOOGLE_SESSION_SECRET is not set. " +
+      "Add it to your Vercel environment variables."
+    );
+  }
+
+  return secret;
 }
 
 export function getGoogleAdminEmails() {

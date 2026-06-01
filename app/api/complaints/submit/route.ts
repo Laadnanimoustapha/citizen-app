@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { generateComplaintPDFBuffer } from "../../../../lib/pdfGenerator";
 import { sendEmail } from "../../../../lib/mailer";
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     const email = session.email;
 
     // 1. Generate reference number CIT-2026-XXXX in Next.js
-    const randomId = Math.floor(1000 + Math.random() * 9000).toString();
+    const randomId = crypto.randomBytes(3).toString("hex").toUpperCase();
     const referenceNumber = `CIT-2026-${randomId}`;
 
     // 2. Generate PDF using our pdfGenerator
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error("Next.js submit handler failed:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Internal server error" },
+      { success: false, error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }

@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
+import { getAuthSessionFromCookieHeader } from "@/lib/authSession";
+import { getAdminBackendHeaders } from "@/lib/adminAuth";
 
 export async function GET(request: Request) {
+  // Server-side session guard — middleware already runs for page routes,
+  // but API routes need their own check.
+  const session = getAuthSessionFromCookieHeader(request.headers.get("cookie"));
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "";
@@ -8,7 +17,7 @@ export async function GET(request: Request) {
     const ministry = searchParams.get("ministry") || "";
 
     const backendUrl = process.env.HF_BACKEND_URL;
-    
+
     const queryParams = new URLSearchParams();
     if (status) queryParams.append("status_filter", status);
     if (search) queryParams.append("search_query", search);
@@ -18,16 +27,14 @@ export async function GET(request: Request) {
 
     const response = await fetch(complaintsUrl, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      next: { revalidate: 0 } // Real-time direct dispatch
+      headers: getAdminBackendHeaders(),
+      next: { revalidate: 0 },
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
+      console.error(`[Admin] Backend complaints error: HTTP ${response.status}`);
       return NextResponse.json(
-        { success: false, error: `Backend error: ${errorText}` },
+        { success: false, error: "Failed to fetch complaints." },
         { status: response.status }
       );
     }
@@ -37,7 +44,7 @@ export async function GET(request: Request) {
   } catch (error: any) {
     console.error("Next.js admin complaints proxy failed:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Internal server error" },
+      { success: false, error: "An internal error occurred." },
       { status: 500 }
     );
   }

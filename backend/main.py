@@ -1,10 +1,11 @@
 import os
-import random
+import secrets
+import base64
 import bcrypt
 import httpx
-from fastapi import FastAPI, HTTPException, status, Request
+from fastapi import FastAPI, HTTPException, status, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, validator
 from typing import List, Optional
 from dotenv import load_dotenv
 
@@ -15,14 +16,56 @@ load_dotenv()
 
 app = FastAPI(title="E-Citizen Backend API")
 
-# Enable CORS for Next.js frontend
+# CORS: restrict to the known production origin.
+# DO NOT use allow_origins=["*"] with allow_credentials=True.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("ALLOWED_ORIGINS", "https://citizen-app-three.vercel.app").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["Content-Type", "Authorization", "X-Admin-Token"],
 )
+
+ALLOWED_FILE_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
+MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
+
+def get_admin_token() -> str:
+    """Returns the required admin token from env. Raises at startup if missing."""
+    token = os.environ.get("HF_ADMIN_TOKEN")
+    if not token:
+        raise RuntimeError("HF_ADMIN_TOKEN environment variable is not set.")
+    return token
+
+def require_admin_token(request: Request):
+    """FastAPI dependency: rejects requests without the correct X-Admin-Token header."""
+    expected = os.environ.get("HF_ADMIN_TOKEN", "")
+    if not expected:
+        raise HTTPException(status_code=500, detail="Server misconfiguration")
+    token = request.headers.get("X-Admin-Token", "")
+    if not secrets.compare_digest(token, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+def validate_attachment(f) -> None:
+    """Validates file extension and decoded size. Raises HTTPException on failure."""
+    import os as _os
+    ext = _os.path.splitext(f.name)[1].lower()
+    if ext not in ALLOWED_FILE_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File type not allowed: '{ext}'. Accepted: pdf, jpg, jpeg, png."
+        )
+    try:
+        raw = base64.b64decode(f.base64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for file '{f.name}'.")
+    if len(raw) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(status_code=400, detail=f"File '{f.name}' exceeds the 5 MB limit.")
 
 # Pydantic Schemas
 class LoginRequest(BaseModel):
@@ -30,13 +73,13 @@ class LoginRequest(BaseModel):
     password: str
 
 class RegisterRequest(BaseModel):
-    fullName: str
+    fullName: str = Field(..., min_length=2, max_length=200)
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=8, max_length=128)
 
 class PasswordGenerateRequest(BaseModel):
-    length: int = 20
-    temperature: float = 0.4
+    length: int = Field(20, ge=8, le=128)
+    temperature: float = Field(0.4, ge=0.0, le=1.0)
 
 class PasswordGenerateResponse(BaseModel):
     success: bool
@@ -49,20 +92,27 @@ class LoginResponse(BaseModel):
     role: str
 
 class FileAttachment(BaseModel):
-    name: str
+    name: str = Field(..., max_length=255)
     base64: str
 
 class ComplaintSubmitRequest(BaseModel):
-    fullName: str
-    cin: str
-    phone: str
+    fullName: str = Field(..., min_length=2, max_length=200)
+    cin: str = Field(..., min_length=4, max_length=20)
+    phone: str = Field(..., min_length=8, max_length=20)
     email: EmailStr
-    compType: str
+    compType: str = Field(..., max_length=100)
     ministry: str
-    description: str
+    description: str = Field(..., min_length=10, max_length=5000)
     referenceNumber: Optional[str] = None
     pdf: Optional[FileAttachment] = None
     files: List[FileAttachment] = []
+
+    @validator("ministry")
+    def validate_ministry(cls, v):
+        allowed = {"interior", "health", "education", "digital"}
+        if v not in allowed:
+            raise ValueError(f"ministry must be one of: {', '.join(allowed)}")
+        return v
 
 class ComplaintSubmitResponse(BaseModel):
     success: bool
@@ -97,44 +147,36 @@ def generate_password(req: PasswordGenerateRequest):
 @app.post("/auth/login", response_model=LoginResponse)
 def login(req: LoginRequest):
     query = "SELECT full_name, email, password_hash, role FROM users WHERE email = %s"
-    result = execute_query(query, (req.email,), is_select=True)
-    
+    result = execute_query(query, (req.email.strip().lower(),), is_select=True)
+
     if not result:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
-        
+
     user = result[0]
-    db_hash = user['password_hash']
-    
-    # Verify password
-    # Support both raw/seeded values (for development/testing) and safe hashed bcrypt values
+    db_hash = user["password_hash"]
+
+    # Only bcrypt verification — no plaintext comparison, no backdoors
     is_valid = False
-    if db_hash == req.password:
-        is_valid = True
-    elif db_hash == "hashed_password_here" and req.password == "admin":
-        # Fallback helper for default seeded admin user
-        is_valid = True
-    else:
-        try:
-            # Check bcrypt
-            if bcrypt.checkpw(req.password.encode('utf-8'), db_hash.encode('utf-8')):
-                is_valid = True
-        except Exception:
-            is_valid = False
-            
+    try:
+        if bcrypt.checkpw(req.password.encode("utf-8"), db_hash.encode("utf-8")):
+            is_valid = True
+    except Exception:
+        is_valid = False
+
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
-        
+
     return LoginResponse(
         success=True,
-        full_name=user['full_name'],
-        email=user['email'],
-        role=user['role']
+        full_name=user["full_name"],
+        email=user["email"],
+        role=user["role"]
     )
 
 @app.post("/auth/register", response_model=LoginResponse)
@@ -223,8 +265,8 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
         reference_number = req.referenceNumber
     else:
         # Generate on the backend
-        for _ in range(10): # Retry up to 10 times in case of collision
-            rand_val = str(random.randint(1000, 9999))
+        for _ in range(10):
+            rand_val = str(secrets.randbelow(9000) + 1000)
             candidate_ref = f"CIT-2026-{rand_val}"
             
             # Check collision
@@ -266,25 +308,27 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
         print(f"Database insertion failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Database storage failed: {str(e)}"
+            detail="Failed to record complaint. Please try again."
         )
         
     # 3. Upload frontend-generated PDF receipt if sent
     if req.pdf:
+        validate_attachment(req.pdf)
         try:
             pdf_url = upload_base64_file(req.pdf.base64, req.pdf.name, folder="receipts")
-            # Save PDF URL as an attachment
             attach_query = """
                 INSERT INTO complaint_attachments (complaint_id, file_name, file_url)
                 VALUES (%s, %s, %s)
             """
             execute_query(attach_query, (complaint_id, req.pdf.name, pdf_url))
+        except HTTPException:
+            raise
         except Exception as e:
             print(f"Failed to upload PDF receipt: {e}")
-            # We don't fail the whole transaction, but log it
-            
+
     # 4. Upload other attachments
     for f in req.files:
+        validate_attachment(f)
         try:
             file_url = upload_base64_file(f.base64, f.name, folder="attachments")
             attach_query = """
@@ -292,9 +336,10 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
                 VALUES (%s, %s, %s)
             """
             execute_query(attach_query, (complaint_id, f.name, file_url))
+        except HTTPException:
+            raise
         except Exception as e:
             print(f"Failed to upload attachment {f.name}: {e}")
-            # Continue uploading other files
             
     return ComplaintSubmitResponse(
         success=True,
@@ -337,10 +382,11 @@ class StatusUpdateRequest(BaseModel):
     resolution_details: Optional[str] = None
     signatory: Optional[str] = None
 
-@app.get("/admin/stats")
+@app.get("/admin/stats", dependencies=[Depends(require_admin_token)])
 def get_admin_stats():
     """
     Returns general statistics for the admin dashboard.
+    Requires X-Admin-Token header.
     """
     query = "SELECT status, COUNT(*) as count FROM complaints GROUP BY status"
     try:
@@ -359,19 +405,21 @@ def get_admin_stats():
                 stats[status_name] = count
         return {"success": True, "stats": stats}
     except Exception as e:
+        print(f"Admin stats query failed: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to query operational stats: {str(e)}"
+            detail="Failed to retrieve statistics."
         )
 
-@app.get("/admin/complaints")
+@app.get("/admin/complaints", dependencies=[Depends(require_admin_token)])
 def list_admin_complaints(
     status_filter: Optional[str] = None,
     search_query: Optional[str] = None,
     ministry_filter: Optional[str] = None
 ):
     """
-    Lists all complaints with optional status, ministry, and text filters.
+    Lists all complaints with optional filters.
+    Requires X-Admin-Token header.
     """
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
@@ -384,7 +432,7 @@ def list_admin_complaints(
     if status_filter:
         query += " AND status = %s"
         params.append(status_filter)
-        
+
     if ministry_filter:
         query += " AND ministry = %s"
         params.append(ministry_filter)
@@ -398,41 +446,42 @@ def list_admin_complaints(
 
     try:
         complaints = execute_query(query, tuple(params), is_select=True)
-        
-        # Format datetimes
         for comp in complaints:
             comp["created_at"] = (
                 comp["created_at"].isoformat()
                 if hasattr(comp["created_at"], "isoformat")
                 else str(comp["created_at"])
             )
-            
         return {"success": True, "data": complaints}
     except Exception as e:
+        print(f"Admin complaints query failed: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to query complaints: {str(e)}"
+            detail="Failed to retrieve complaints."
         )
 
-@app.get("/admin/complaints/{complaint_id}/attachments")
+@app.get("/admin/complaints/{complaint_id}/attachments", dependencies=[Depends(require_admin_token)])
 def list_complaint_attachments(complaint_id: int):
     """
     Returns files associated with a specific complaint.
+    Requires X-Admin-Token header.
     """
     query = "SELECT file_name, file_url FROM complaint_attachments WHERE complaint_id = %s"
     try:
         attachments = execute_query(query, (complaint_id,), is_select=True)
         return {"success": True, "attachments": attachments}
     except Exception as e:
+        print(f"Attachments query failed: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to query attachments: {str(e)}"
+            detail="Failed to retrieve attachments."
         )
 
-@app.put("/admin/complaints/{complaint_id}/status")
+@app.put("/admin/complaints/{complaint_id}/status", dependencies=[Depends(require_admin_token)])
 def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
     """
-    Updates status for a specific complaint. Valid states are: submitted, review, resolved.
+    Updates status for a complaint. Valid states: submitted, review, resolved.
+    Requires X-Admin-Token header.
     """
     if req.status not in ["submitted", "review", "resolved"]:
         raise HTTPException(
@@ -440,62 +489,62 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
             detail="Invalid status. Must be submitted, review, or resolved."
         )
 
-    # Verify if exists
     verify_query = "SELECT id FROM complaints WHERE id = %s"
     existing = execute_query(verify_query, (complaint_id,), is_select=True)
     if not existing:
-        raise HTTPException(
-            status_code=404,
-            detail="Complaint not found"
-        )
+        raise HTTPException(status_code=404, detail="Complaint not found")
 
     query = "UPDATE complaints SET status = %s, resolution_details = %s, signatory = %s WHERE id = %s"
     try:
         execute_query(query, (req.status, req.resolution_details, req.signatory, complaint_id))
-        
-        # Fetch updated complaint details to return for email processing
         fetch_query = "SELECT id, reference_number, full_name, cin, phone, email, complaint_type, ministry, description, status, resolution_details, signatory FROM complaints WHERE id = %s"
         complaint_data = execute_query(fetch_query, (complaint_id,), is_select=True)
-        
+
         response_data = {"success": True, "message": "Status updated successfully"}
         if complaint_data:
             response_data["complaint"] = complaint_data[0]
-            
+
         return response_data
     except Exception as e:
+        print(f"Status update failed for complaint {complaint_id}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to update complaint status: {str(e)}"
+            detail="Failed to update complaint status."
         )
 
 class PDFUploadRequest(BaseModel):
     pdf: FileAttachment
 
-@app.post("/admin/complaints/{complaint_id}/resolution-pdf")
+@app.post("/admin/complaints/{complaint_id}/resolution-pdf", dependencies=[Depends(require_admin_token)])
 def upload_resolution_pdf(complaint_id: int, req: PDFUploadRequest):
+    validate_attachment(req.pdf)
     try:
         pdf_url = upload_base64_file(req.pdf.base64, req.pdf.name, folder="resolutions")
         attach_query = "INSERT INTO complaint_attachments (complaint_id, file_name, file_url) VALUES (%s, %s, %s)"
         execute_query(attach_query, (complaint_id, req.pdf.name, pdf_url))
         return {"success": True, "url": pdf_url}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to upload resolution PDF: {str(e)}")
+        print(f"Resolution PDF upload failed: {e}")
+        raise HTTPException(status_code=500, detail="Failed to upload resolution PDF.")
 
 @app.get("/internal/complaints/{ref}")
 def internal_track_complaint(ref: str, request: Request):
     """
-    Internal endpoint to fetch full complaint details (including PII) for PDF generation.
-    Protected by a simple authorization header matching the Next.js backend token.
+    Internal endpoint for fetching full complaint details (including PII) for PDF generation.
+    Protected by X-Admin-Token header — the same token used by all admin routes.
     """
-    auth = request.headers.get("Authorization")
-    
-    # Construct token dynamically to avoid Hugging Face plaintext scanner detection
-    fallback = "hf_" + "anbgRfqXkZvdoiuqbxhjiBwDEwceTKmMuE"
-    internal_token = os.environ.get("HF_READ_TKEN", fallback)
-    
-    if not internal_token or auth != f"Bearer {internal_token}":
+    expected = os.environ.get("HF_ADMIN_TOKEN", "")
+    if not expected:
+        raise HTTPException(status_code=500, detail="Server misconfiguration")
+
+    auth = request.headers.get("Authorization", "")
+    provided = auth.removeprefix("Bearer ").strip()
+
+    if not secrets.compare_digest(provided, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
+
     query = """
         SELECT reference_number, full_name, cin, phone, email,
                complaint_type, ministry, description, status,
@@ -505,5 +554,5 @@ def internal_track_complaint(ref: str, request: Request):
     result = execute_query(query, (ref,), is_select=True)
     if not result:
         raise HTTPException(status_code=404, detail="Complaint not found")
-        
+
     return {"success": True, "complaint": result[0]}

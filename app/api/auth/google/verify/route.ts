@@ -113,7 +113,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error("Google OTP verification failed:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Erreur interne du serveur" },
+      { success: false, error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }

@@ -7,8 +7,9 @@ import {
   SIGNUP_MAX_AGE,
 } from "@/lib/signupVerification";
 
-function createCode() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+function createCode(): string {
+  // crypto.randomInt is cryptographically secure, unlike Math.random()
+  return (100000 + crypto.randomInt(0, 900000)).toString();
 }
 
 function escapeHtml(value: string) {
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error("Signup verification request failed:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Internal server error" },
+      { success: false, error: "An internal error occurred. Please try again." },
       { status: 500 }
     );
   }
