@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/mailer";
 import {
