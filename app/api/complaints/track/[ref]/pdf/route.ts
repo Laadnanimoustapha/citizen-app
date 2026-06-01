@@ -9,13 +9,19 @@ function normalizeOwnerValue(value: unknown): string {
 
 async function fetchInternalComplaint(ref: string) {
   const backendUrl = process.env.HF_BACKEND_URL;
-  const internalToken = process.env.HF_READ_TKEN || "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";
+  const adminSecret = process.env.ADMIN_API_SECRET;
+
+  if (!adminSecret) {
+    console.error("Missing ADMIN_API_SECRET");
+    return null;
+  }
+
   const internalUrl = `${backendUrl}/internal/complaints/${ref}`;
 
   const response = await fetch(internalUrl, {
     method: "GET",
     headers: {
-      "Authorization": `Bearer ${internalToken}`,
+      "X-Admin-Token": adminSecret,
       "Content-Type": "application/json"
     }
   });
