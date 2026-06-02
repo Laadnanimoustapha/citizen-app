@@ -64,7 +64,12 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
+      reader.onload = () => {
+        const result = reader.result as string;
+        // Strip out the data URI scheme part (e.g., "data:image/png;base64,")
+        const base64 = result.includes(',') ? result.split(',')[1] : result;
+        resolve(base64);
+      };
       reader.onerror = (error) => reject(error);
     });
   };
