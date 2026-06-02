@@ -17,7 +17,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [compType, setCompType] = useState('Service Qualité');
-  const [ministry, setMinistry] = useState("Ministère de l'Intérieur");
+  const [ministry, setMinistry] = useState("interior");
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [consent, setConsent] = useState(false);
@@ -157,7 +157,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
     setPhone('');
     setEmail(userEmail);
     setCompType('Service Qualité');
-    setMinistry('Interior');
+    setMinistry('interior');
     setDescription('');
     setFiles([]);
     setConsent(false);
@@ -196,9 +196,9 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
           <div className="bg-gov-surface-alt px-6 py-4 border-b border-gov-surface-border">
             <div className="flex items-center justify-between relative max-w-md mx-auto">
               {/* Progress Line */}
-              <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-gov-surface-border -translate-y-1/2 z-0"></div>
+              <div className="absolute top-4 left-0 right-0 h-0.5 bg-gov-surface-border -translate-y-1/2 z-0"></div>
               <div 
-                className="absolute top-1/2 left-0 h-0.5 bg-gov-primary -translate-y-1/2 z-0 transition-all duration-300"
+                className="absolute top-4 left-0 h-0.5 bg-gov-primary -translate-y-1/2 z-0 transition-all duration-300"
                 style={{ 
                   width: step === 1 ? '0%' : step === 2 ? '50%' : '100%',
                   right: isRtl ? '0%' : 'auto',
@@ -329,10 +329,10 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
                     onChange={(e) => setMinistry(e.target.value)}
                     className="w-full px-3 py-2 border border-gov-surface-border rounded-md bg-gov-surface-alt/50 focus:outline-none focus:border-gov-primary focus:bg-white text-sm cursor-pointer transition-colors duration-200"
                   >
-                    <option value="Ministère de l'Intérieur">{t.optMinistry1}</option>
-                    <option value="Ministère de la Santé">{t.optMinistry2}</option>
-                    <option value="Ministère de l'Éducation">{t.optMinistry3}</option>
-                    <option value="Ministère de la Transition Numérique">{t.optMinistry4}</option>
+                    <option value="interior">{t.optMinistry1}</option>
+                    <option value="health">{t.optMinistry2}</option>
+                    <option value="education">{t.optMinistry3}</option>
+                    <option value="digital">{t.optMinistry4}</option>
                   </select>
                 </div>
               </div>

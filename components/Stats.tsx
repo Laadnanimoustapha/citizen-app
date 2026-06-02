@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { FileCheck, Star, Clock, Users } from 'lucide-react';
 import { translations, Language } from '../lib/translations';
 
 interface StatsProps {
@@ -34,6 +35,7 @@ export default function Stats({ lang }: StatsProps) {
           
           {/* Stat 1 */}
           <div className="space-y-2 flex flex-col items-center">
+            <FileCheck className="w-12 h-12 mb-2 text-gov-primary" strokeWidth={1.5} />
             <div className="text-3xl md:text-4xl font-black text-gov-primary tracking-tight font-mono leading-none">
               {t.statsProcessedVal}
             </div>
@@ -44,6 +46,7 @@ export default function Stats({ lang }: StatsProps) {
 
           {/* Stat 2 */}
           <div className="space-y-2 flex flex-col items-center">
+            <Star className="w-12 h-12 mb-2 text-gov-accent-gold" strokeWidth={1.5} />
             <div className="text-3xl md:text-4xl font-black text-gov-accent-gold tracking-tight font-mono leading-none">
               {t.statsSatisfactionVal}
             </div>
@@ -54,6 +57,7 @@ export default function Stats({ lang }: StatsProps) {
 
           {/* Stat 3 */}
           <div className="space-y-2 flex flex-col items-center">
+            <Clock className="w-12 h-12 mb-2 text-gov-primary" strokeWidth={1.5} />
             <div className="text-3xl md:text-4xl font-black text-gov-primary tracking-tight font-mono leading-none">
               {t.statsTimeVal}
             </div>
@@ -64,6 +68,7 @@ export default function Stats({ lang }: StatsProps) {
 
           {/* Stat 4 */}
           <div className="space-y-2 flex flex-col items-center">
+            <Users className="w-12 h-12 mb-2 text-gov-accent-gold" strokeWidth={1.5} />
             <div className="text-3xl md:text-4xl font-black text-gov-accent-gold tracking-tight font-mono leading-none">
               {t.statsPartnersVal}
             </div>
