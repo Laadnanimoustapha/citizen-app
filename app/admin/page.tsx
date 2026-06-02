@@ -86,7 +86,7 @@ export default function AdminPage() {
     try {
       setLoading(true);
       // Fetch stats
-      const statsRes = await fetch("/api/admin/stats");
+      const statsRes = await fetch("/api/admin/stats", { cache: "no-store" });
       if (statsRes.ok) {
         const statsData = await statsRes.json();
         if (statsData.success) {
@@ -100,7 +100,7 @@ export default function AdminPage() {
       if (search) queryParams.append("search", search);
       if (selectedMinistry) queryParams.append("ministry", selectedMinistry);
 
-      const complaintsRes = await fetch(`/api/admin/complaints?${queryParams.toString()}`);
+      const complaintsRes = await fetch(`/api/admin/complaints?${queryParams.toString()}`, { cache: "no-store" });
       if (complaintsRes.ok) {
         const complaintsData = await complaintsRes.json();
         if (complaintsData.success) {

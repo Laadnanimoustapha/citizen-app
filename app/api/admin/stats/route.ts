@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getAuthSessionFromCookieHeader } from "@/lib/authSession";
 import { getAdminBackendHeaders } from "@/lib/adminAuth";
 
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 export async function GET(request: Request) {
   const session = getAuthSessionFromCookieHeader(request.headers.get("cookie"));
   if (!session || session.role !== "admin") {

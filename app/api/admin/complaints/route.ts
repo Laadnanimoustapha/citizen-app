@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getAuthSessionFromCookieHeader } from "@/lib/authSession";
 import { getAdminBackendHeaders } from "@/lib/adminAuth";
 
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 export async function GET(request: Request) {
   // Server-side session guard — middleware already runs for page routes,
   // but API routes need their own check.
