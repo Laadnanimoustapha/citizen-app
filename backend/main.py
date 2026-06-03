@@ -369,6 +369,7 @@ def track_complaint(ref: str):
         "data": {
             "reference_number": complaint['reference_number'],
             "full_name": complaint['full_name'],
+            "email": complaint['email'],
             "complaint_type": complaint['complaint_type'],
             "ministry": complaint['ministry'],
             "description": complaint['description'],

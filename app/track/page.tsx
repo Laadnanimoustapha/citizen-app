@@ -77,7 +77,7 @@ export default function TrackPage() {
           fullName: result.data.full_name,
           cin: '', // CIN not returned publicly for security
           phone: '',
-          email: '',
+          email: result.data.email || '',
           compType: result.data.complaint_type,
           ministry: result.data.ministry,
           description: result.data.description,
@@ -95,8 +95,9 @@ export default function TrackPage() {
     }
   };
 
-  const handleDownloadDecisionPdf = async () => {
-    if (!complaint || !decisionAccessValue.trim()) return;
+  const handleDownloadDecisionPdf = async (overrideValue?: string) => {
+    const accessValue = overrideValue || decisionAccessValue;
+    if (!complaint || !accessValue.trim()) return;
 
     setDecisionLoading(true);
     setDecisionError('');
@@ -107,7 +108,7 @@ export default function TrackPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ verificationValue: decisionAccessValue.trim() }),
+        body: JSON.stringify({ verificationValue: accessValue.trim() }),
       });
 
       if (!response.ok) {
@@ -301,6 +302,11 @@ export default function TrackPage() {
                 </div>
               ) : searched ? (
                 complaint ? (
+                  (() => {
+                    const currentUserEmail = getCitizenSessionEmail();
+                    const isAuthorized = !!(currentUserEmail && complaint.email && currentUserEmail.toLowerCase() === complaint.email.toLowerCase());
+                    
+                    return (
                   <div className="animate-scale-up space-y-6">
                     {/* Status Header Badge */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gov-surface-border pb-5">
@@ -330,7 +336,9 @@ export default function TrackPage() {
                         <div className="bg-gov-surface-alt border border-gov-surface-border rounded-lg p-5 grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 text-sm">
                           <div>
                             <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelFullName}</span>
-                            <span className="font-bold text-gov-text-primary">{complaint.fullName}</span>
+                            <span className="font-bold text-gov-text-primary">
+                              {isAuthorized ? complaint.fullName : (isRtl ? '*** مخفي للسرية ***' : '*** Confidentiel ***')}
+                            </span>
                           </div>
                           <div>
                             <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompMinistry}</span>
@@ -347,7 +355,7 @@ export default function TrackPage() {
                           <div className="md:col-span-2 border-t border-gov-surface-border/60 pt-4 mt-2">
                             <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{isRtl ? 'موضوع الشكاية' : 'Détails'}</span>
                             <p className="text-xs text-gov-text-primary leading-relaxed bg-white p-4 border border-gov-surface-border rounded mt-1.5 whitespace-pre-line shadow-sm">
-                              {complaint.description}
+                              {isAuthorized ? complaint.description : (isRtl ? 'محتوى الشكاية محمي للسرية ولا يمكن الاطلاع عليه إلا من طرف صاحب الشكاية.' : 'Le contenu de la réclamation est confidentiel et réservé uniquement à son auteur.')}
                             </p>
                           </div>
                         </div>
@@ -476,39 +484,31 @@ export default function TrackPage() {
                                       {isRtl ? "القرار الرسمي" : "Décision officielle"}
                                     </span>
                                     <p className="text-xs leading-relaxed text-emerald-900">
-                                      {isRtl
-                                        ? "يمكن للجميع التحقق من اكتمال المعالجة عبر رمز QR. القرار الرسمي متاح فقط لصاحب الشكاية بعد التحقق."
-                                        : "Le QR code permet a chacun de verifier que le dossier est cloture. La decision officielle est reservee au declarant apres verification."}
+                                      {isAuthorized 
+                                        ? (isRtl ? "يمكنك تحميل القرار الرسمي الخاص بشكايتك بصيغة PDF." : "Vous pouvez télécharger la décision officielle de votre réclamation au format PDF.")
+                                        : (isRtl ? "يمكن للجميع التحقق من اكتمال المعالجة. القرار الرسمي والوثائق متاحة فقط لصاحب الشكاية بعد تسجيل الدخول." : "Le dossier est clôturé. La décision officielle est réservée au déclarant après connexion.")}
                                     </p>
                                   </div>
 
-                                  <div className="flex flex-col sm:flex-row gap-2">
-                                    <input
-                                      type="text"
-                                      value={decisionAccessValue}
-                                      onChange={(e) => {
-                                        setDecisionAccessValue(e.target.value);
-                                        setDecisionError('');
-                                      }}
-                                      placeholder={isRtl ? "البريد الإلكتروني أو رقم البطاقة الوطنية" : "E-mail ou CIN du declarant"}
-                                      className="min-w-0 flex-1 px-3 py-2 border border-emerald-200 rounded bg-white text-xs font-semibold text-gov-text-primary focus:outline-none focus:border-emerald-600"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={handleDownloadDecisionPdf}
-                                      disabled={decisionLoading || !decisionAccessValue.trim()}
-                                      className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-600/50 text-white rounded text-xs font-bold transition-all shadow border-b-2 border-emerald-800"
-                                    >
-                                      {decisionLoading ? (
-                                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                                      ) : (
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                        </svg>
-                                      )}
-                                      <span>{isRtl ? "تحميل القرار (PDF)" : "Telecharger le PDF"}</span>
-                                    </button>
-                                  </div>
+                                  {isAuthorized && (
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDownloadDecisionPdf(complaint.email)}
+                                        disabled={decisionLoading}
+                                        className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-600/50 text-white rounded text-xs font-bold transition-all shadow border-b-2 border-emerald-800 w-full sm:w-auto"
+                                      >
+                                        {decisionLoading ? (
+                                          <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                        ) : (
+                                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                          </svg>
+                                        )}
+                                        <span>{isRtl ? "تحميل القرار (PDF)" : "Telecharger le PDF"}</span>
+                                      </button>
+                                    </div>
+                                  )}
 
                                   {decisionError && (
                                     <p className="text-[11px] font-semibold text-gov-accent-red">
@@ -522,7 +522,9 @@ export default function TrackPage() {
                         </div>
                       </div>
                     </div>
-                  </div>
+                    </div>
+                    );
+                  })()
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center py-12 space-y-4 animate-scale-up">
                     <div className="w-14 h-14 bg-gov-accent-redBg border border-gov-accent-red/20 rounded-full flex items-center justify-center text-gov-accent-red">
