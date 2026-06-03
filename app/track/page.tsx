@@ -355,7 +355,7 @@ export default function TrackPage() {
                           <div className="md:col-span-2 border-t border-gov-surface-border/60 pt-4 mt-2">
                             <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{isRtl ? 'موضوع الشكاية' : 'Détails'}</span>
                             <p className="text-xs text-gov-text-primary leading-relaxed bg-white p-4 border border-gov-surface-border rounded mt-1.5 whitespace-pre-line shadow-sm">
-                              {isAuthorized ? complaint.description : (isRtl ? 'محتوى الشكاية محمي للسرية ولا يمكن الاطلاع عليه إلا من طرف صاحب الشكاية.' : 'Le contenu de la réclamation est confidentiel et réservé uniquement à son auteur.')}
+                              {complaint.description}
                             </p>
                           </div>
                         </div>
