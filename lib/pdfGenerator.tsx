@@ -377,6 +377,15 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
     console.warn("Could not load minister-logo.png", e);
   }
 
+  let tampoSrc: any = undefined;
+  try {
+    const tampoPath = path.join(process.cwd(), 'public', 'tampo.png');
+    const tampoBuffer = fs.readFileSync(tampoPath);
+    tampoSrc = { data: tampoBuffer, format: 'png' };
+  } catch (e) {
+    console.warn("Could not load tampo.png", e);
+  }
+
   // Fetch QR code as buffer — encodes the /track?ref=... URL
   let qrSrc: any = undefined;
   try {
@@ -507,6 +516,9 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
             <View style={s.footerSigBlock}>
               <Text style={s.footerSigTitle}>{"Signature Électronique"}</Text>
               <Text style={s.footerSigTitleAr}>{ar('توقيع إلكتروني')}</Text>
+              {tampoSrc && (
+                <Image src={tampoSrc} style={{ width: 50, height: 50, objectFit: 'contain', marginVertical: 4 }} />
+              )}
               <Text style={s.footerSigName}>{"Le Secrétaire Général"}</Text>
               <Text style={s.footerSigNameAr}>{ar('الكاتب العام')}</Text>
             </View>
@@ -545,6 +557,15 @@ export async function generateResolutionPDFBuffer(data: any): Promise<Buffer> {
     logoSrc = { data: logoBuffer, format: 'png' };
   } catch (e) {
     console.warn("Could not load minister-logo.png", e);
+  }
+
+  let tampoSrc: any = undefined;
+  try {
+    const tampoPath = path.join(process.cwd(), 'public', 'tampo.png');
+    const tampoBuffer = fs.readFileSync(tampoPath);
+    tampoSrc = { data: tampoBuffer, format: 'png' };
+  } catch (e) {
+    console.warn("Could not load tampo.png", e);
   }
 
   let qrSrc: any = undefined;
@@ -665,6 +686,9 @@ export async function generateResolutionPDFBuffer(data: any): Promise<Buffer> {
             <View style={s.footerSigBlock}>
               <Text style={s.footerSigTitle}>{"Signature et Cachet"}</Text>
               <Text style={s.footerSigTitleAr}>{ar('التوقيع والختم')}</Text>
+              {tampoSrc && (
+                <Image src={tampoSrc} style={{ width: 50, height: 50, objectFit: 'contain', marginVertical: 4 }} />
+              )}
               <Text style={s.footerSigName}>{data.signatory || 'Le Secrétaire Général'}</Text>
             </View>
           </View>
