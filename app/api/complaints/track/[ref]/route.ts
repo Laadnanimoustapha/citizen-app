@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 export async function GET(
   request: Request,
   { params }: { params: { ref: string } }
@@ -13,7 +16,8 @@ export async function GET(
       method: "GET",
       headers: {
         "Content-Type": "application/json"
-      }
+      },
+      cache: "no-store",
     });
 
     if (!response.ok) {
