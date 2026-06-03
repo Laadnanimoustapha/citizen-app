@@ -21,7 +21,7 @@ async function fetchInternalComplaint(ref: string) {
   const response = await fetch(internalUrl, {
     method: "GET",
     headers: {
-      "X-Admin-Token": adminSecret,
+      "Authorization": `Bearer ${adminSecret}`,
       "Content-Type": "application/json"
     }
   });
