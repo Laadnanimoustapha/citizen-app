@@ -37,8 +37,8 @@ const s = StyleSheet.create({
   page: {
     flexDirection: 'column',
     backgroundColor: '#FFFFFF',
-    padding: 30,
-    paddingBottom: 40,
+    padding: 20,
+    paddingBottom: 20,
     fontFamily: 'Amiri',
     fontSize: 10,
     color: '#1a1a1a',
@@ -51,8 +51,8 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 14,
-    paddingBottom: 10,
+    marginBottom: 8,
+    paddingBottom: 6,
     borderBottomWidth: 1.5,
     borderBottomColor: BORDER_COLOR,
   },
@@ -82,7 +82,7 @@ const s = StyleSheet.create({
   // -- Document Title --
   titleBlock: {
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   titleFr: {
     fontSize: 16,
@@ -105,7 +105,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     padding: 6,
-    marginBottom: 10,
+    marginBottom: 6,
     alignSelf: 'flex-end',
     minWidth: 200,
   },
@@ -134,7 +134,7 @@ const s = StyleSheet.create({
 
   // -- Attestation Paragraph --
   attestBlock: {
-    marginBottom: 14,
+    marginBottom: 8,
     paddingHorizontal: 4,
   },
   attestText: {
@@ -155,7 +155,7 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 8,
     marginBottom: 0,
-    marginTop: 8,
+    marginTop: 4,
   },
   sectionHeaderFr: {
     fontSize: 10,
@@ -175,9 +175,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     borderBottomWidth: 0.5,
     borderBottomColor: '#cccccc',
-    paddingVertical: 5,
+    paddingVertical: 3,
     paddingHorizontal: 8,
-    minHeight: 22,
+    minHeight: 18,
     alignItems: 'center',
   },
   dataRowAlt: {
@@ -214,8 +214,8 @@ const s = StyleSheet.create({
     borderColor: '#999999',
     borderRadius: 3,
     padding: 8,
-    marginTop: 14,
-    marginBottom: 14,
+    marginTop: 6,
+    marginBottom: 6,
     backgroundColor: LIGHT_GRAY,
     alignItems: 'flex-start',
   },
