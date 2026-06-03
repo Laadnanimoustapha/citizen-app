@@ -404,7 +404,7 @@ export function buildComplaintResolvedEmail(data: ComplaintResolvedData): string
                       ${resolutionDetails}
                     </blockquote>
                     <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">
-                      <strong>Signataire / Mصلحة :</strong> ${signatory}
+                      <strong>Signataire / مصلحة :</strong> ${signatory}
                     </p>
                     <p style="margin:4px 0 0;font-size:12px;color:#6b7280;">
                       <strong>Date de resolution :</strong> ${resolvedAt}
