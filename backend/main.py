@@ -1,6 +1,7 @@
 import os
 import secrets
 import base64
+import json
 import bcrypt
 import httpx
 from fastapi import FastAPI, HTTPException, status, Request, Depends
@@ -34,6 +35,57 @@ app.add_middleware(
 
 ALLOWED_FILE_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
+
+# ---------------------------------------------------------------------------
+# Redis Cache Helpers (Upstash REST API)
+# Cache TTLs (seconds)
+# ---------------------------------------------------------------------------
+CACHE_TTL_COMPLAINT = 120   # complaint tracking record: 2 minutes
+CACHE_TTL_STATS     = 60    # admin stats tile: 1 minute
+CACHE_TTL_LIST      = 30    # admin complaints list: 30 seconds
+
+def _redis_headers() -> dict:
+    token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
+    return {"Authorization": f"Bearer {token}"}
+
+def _redis_base() -> str:
+    return os.environ.get("UPSTASH_REDIS_REST_URL", "")
+
+def cache_get(key: str) -> Optional[str]:
+    """Return cached value string or None if missing / Redis unavailable."""
+    base = _redis_base()
+    if not base:
+        return None
+    try:
+        resp = httpx.get(f"{base}/GET/{key}", headers=_redis_headers(), timeout=2)
+        if resp.status_code == 200:
+            result = resp.json().get("result")
+            return result  # None if key does not exist
+    except Exception as e:
+        print(f"Redis cache_get error: {e}")
+    return None
+
+def cache_set(key: str, value: str, ttl: int) -> None:
+    """Store a string value with an expiry (seconds). Fire-and-forget."""
+    base = _redis_base()
+    if not base:
+        return
+    try:
+        httpx.get(f"{base}/SET/{key}/{value}/EX/{ttl}", headers=_redis_headers(), timeout=2)
+    except Exception as e:
+        print(f"Redis cache_set error: {e}")
+
+def cache_delete(*keys: str) -> None:
+    """Invalidate one or more cache keys."""
+    base = _redis_base()
+    if not base:
+        return
+    for key in keys:
+        try:
+            httpx.get(f"{base}/DEL/{key}", headers=_redis_headers(), timeout=2)
+        except Exception as e:
+            print(f"Redis cache_delete error ({key}): {e}")
+# ---------------------------------------------------------------------------
 
 def get_admin_token() -> str:
     """Returns the required admin token from env. Raises at startup if missing."""
@@ -218,42 +270,7 @@ def register(req: RegisterRequest):
 
 @app.post("/complaints/submit", response_model=ComplaintSubmitResponse)
 def submit_complaint(req: ComplaintSubmitRequest, request: Request):
-    # --- RATE LIMITING LOGIC (Redis via Upstash REST API) ---
-    client_ip = request.client.host if request.client else "unknown"
-    
-    redis_url = os.environ.get("UPSTASH_REDIS_REST_URL")
-    redis_token = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
-    
-    if redis_url and redis_token and client_ip != "unknown":
-        redis_key = f"rate_limit:complaint:{client_ip}"
-        headers = {"Authorization": f"Bearer {redis_token}"}
-        
-        with httpx.Client() as client:
-            try:
-                # 1. INCR the key
-                incr_url = f"{redis_url}/INCR/{redis_key}"
-                resp = client.get(incr_url, headers=headers)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    count = int(data.get("result", 0) or 0)
-                    
-                    # 2. If it's the first request, set expiry to 600 seconds (10 minutes)
-                    if count == 1:
-                        expire_url = f"{redis_url}/EXPIRE/{redis_key}/600"
-                        client.get(expire_url, headers=headers)
-                    
-                    # 3. If count > 3, block the submission
-                    if count > 3:
-                        raise HTTPException(
-                            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                            detail="Too many complaints submitted from this IP. Please try again in 10 minutes."
-                        )
-            except HTTPException:
-                raise
-            except Exception as e:
-                print(f"Redis rate limiting error: {e}")
-                # Fail open to prevent blocking real users if Redis drops
-    # --------------------------------------------------------
+    # No more rate limiting block — Redis is now used for query caching.
 
     # 1. Resolve reference number
     reference_number = None
@@ -345,6 +362,8 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
         except Exception as e:
             print(f"Failed to upload attachment {f.name}: {e}")
             
+    cache_delete(f"complaint:{reference_number}", "admin:stats")
+
     return ComplaintSubmitResponse(
         success=True,
         reference_number=reference_number,
@@ -353,22 +372,32 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
 
 @app.get("/complaints/track/{ref}")
 def track_complaint(ref: str):
+    cache_key = f"complaint:{ref}"
+
+    # 1. Try cache first
+    cached = cache_get(cache_key)
+    if cached:
+        try:
+            return json.loads(cached)
+        except Exception:
+            pass  # Corrupted cache entry — fall through to DB
+
+    # 2. Cache miss: query MySQL
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
                complaint_type, subject, description, status, created_at
         FROM complaints WHERE reference_number = %s
     """
     result = execute_query(query, (ref,), is_select=True)
-    
+
     if not result:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Complaint not found"
         )
-        
+
     complaint = result[0]
-    
-    return {
+    response = {
         "success": True,
         "data": {
             "reference_number": complaint['reference_number'],
@@ -382,6 +411,10 @@ def track_complaint(ref: str):
         }
     }
 
+    # 3. Store in cache
+    cache_set(cache_key, json.dumps(response), CACHE_TTL_COMPLAINT)
+    return response
+
 class StatusUpdateRequest(BaseModel):
     status: str
     resolution_details: Optional[str] = None
@@ -391,30 +424,34 @@ class StatusUpdateRequest(BaseModel):
 def get_admin_stats():
     """
     Returns general statistics for the admin dashboard.
+    Cached in Redis for 60 seconds to reduce repeated aggregate queries.
     Requires X-Admin-Token header.
     """
+    cache_key = "admin:stats"
+
+    cached = cache_get(cache_key)
+    if cached:
+        try:
+            return json.loads(cached)
+        except Exception:
+            pass
+
     query = "SELECT status, COUNT(*) as count FROM complaints GROUP BY status"
     try:
         results = execute_query(query, (), is_select=True)
-        stats = {
-            "total": 0,
-            "submitted": 0,
-            "review": 0,
-            "resolved": 0
-        }
+        stats = {"total": 0, "submitted": 0, "review": 0, "resolved": 0}
         for row in results:
             status_name = row["status"]
             count = row["count"]
             stats["total"] += count
             if status_name in stats:
                 stats[status_name] = count
-        return {"success": True, "stats": stats}
+        response = {"success": True, "stats": stats}
+        cache_set(cache_key, json.dumps(response), CACHE_TTL_STATS)
+        return response
     except Exception as e:
         print(f"Admin stats query failed: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to retrieve statistics."
-        )
+        raise HTTPException(status_code=500, detail="Failed to retrieve statistics.")
 
 @app.get("/admin/complaints", dependencies=[Depends(require_admin_token)])
 def list_admin_complaints(
@@ -508,6 +545,10 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
         response_data = {"success": True, "message": "Status updated successfully"}
         if complaint_data:
             response_data["complaint"] = complaint_data[0]
+            # Invalidate cached tracking entry and stats so reads reflect the new state
+            ref = complaint_data[0].get("reference_number", "")
+            if ref:
+                cache_delete(f"complaint:{ref}", "admin:stats")
 
         return response_data
     except Exception as e:
