@@ -1,0 +1,80 @@
+You are an expert academic advisor and a senior software architect specializing in Moroccan university PFE (Projet de Fin d'Etudes) defenses. 
+
+Your task is to generate a comprehensive, highly professional, slide-by-slide presentation deck outline and script for the PFE defense of the project "E-Citizen".
+
+The presentation must be written in French (standard for Moroccan engineering defenses), using professional, technical, and formal vocabulary. Avoid generic descriptions; integrate the exact technical stack, architectural details, security audits, database issues, and remediations of the project.
+
+---
+
+### PROJECT CONTEXT & TECHNICAL STACK
+
+1. Project Name: E-Citizen (Portail Marocain de Gestion des Reclamations Citoyennes).
+2. Objectives: Modernize and digitalize the citizen complaint submission process to Moroccan government ministries, offering a secure tracking portal and an administrative dashboard.
+3. Architecture:
+   - Frontend (BFF Layer): Next.js 14 (App Router) on Vercel. Handles sessions (HMAC-SHA256), PDF receipt generation (@react-pdf/renderer), multilingual translations (FR/AR with RTL support), and email notifications.
+   - Backend (Core API): FastAPI (Python 3.10) on Hugging Face Spaces (Docker container). Exposes REST endpoints, handles database persistence, file size validation, and admin actions.
+   - Storage & Cache: Aiven MySQL (relational database), Supabase Storage (complaint attachments), Upstash Redis (rate limiting).
+4. Core Workflows:
+   - Complaint Submission: Stepper in 3 steps (Citizen Info -> Complaint Details -> Attachments & GDPR Consent). Triggers a PDF receipt, database write, file upload, and SMTP email.
+   - Complaint Tracking: Search via a unique reference number (e.g., CIT-2026-1024) to display a vertical timeline (Submitted -> In Review -> Resolved).
+   - Admin Panel: Authenticated view for agents using a shared key (X-Admin-Token). Allows filtering complaints by ministry/status, updating status, and uploading resolution PDFs.
+
+---
+
+### THE DUAL PERSPECTIVE: AUDITS & REMEDIATIONS
+The presentation must highlight that the project underwent a rigorous senior-level technical audit across security, database design, and architecture, and that all critical issues were analyzed and addressed with specific plans:
+
+1. Broken Object Level Authorization (BOLA/IDOR) on tracking:
+   - Issue: The original tracking route `/complaints/track/{ref}` had no authorization checks. Because reference numbers were predictable (CIT-2026-XXXX, only 9000 combinations), anyone could scrape the entire database and access citizen PII (CIN, Full Name, phone, email, complaint descriptions).
+   - Remediation: Secured the route. It now requires citizen authentication and compares the logged-in user's email against the database record of the complaint.
+
+2. Deep Learning & Pickle Security Risks:
+   - Issue: The SGP.py component used a Keras LSTM model for "AI password generation" loaded via `pickle.load()`. This introduced a critical Remote Code Execution (RCE) vulnerability and reduced password entropy due to pattern predictability from Mersenne Twister PRNG.
+   - Remediation: Retired the LSTM model in production and replaced it with a cryptographically secure pseudo-random number generator (CSPRNG) using Python's standard `secrets` module.
+
+3. Database Normalization & Schema Bifurcation:
+   - Issue: The production schema had only 3 tables (users, complaints, complaint_attachments) with duplicate citizen PII on every complaint (violating 1NF/2NF) and storing dates as VARCHARs. The documentation, however, described a 9-table normalized schema.
+   - Remediation: Designed a Phase-based Migration Roadmap to align the database to the 9-table schema (separating a `citizens` table, adding lookup tables for ministries, and establishing a status history audit log).
+
+4. Cloud Service Cascading & Serverless Timeouts:
+   - Issue: Complaint submission executed Next.js, FastAPI, MySQL, Supabase, and SMTP email sequentially and synchronously. Any delay in external services caused Next.js requests to exceed Vercel's 10-second serverless timeout limit.
+   - Remediation: Migrated to an asynchronous background processing design. Next.js inserts the complaint quickly, returns 202 Accepted, and delegates file uploads and email dispatch to a background worker.
+
+5. Plaintext PII & Public File Storage:
+   - Issue: Citizen CIN and phone numbers were stored in plaintext. Uploaded ID cards and documents were saved in a public Supabase Storage bucket.
+   - Remediation: Switched Supabase Storage buckets to private and implemented temporary, time-bound Presigned URLs (5-15 min) for authorized access. Planned database application-layer encryption (AES-256-GCM) for sensitive fields.
+
+6. Software Quality & Testing:
+   - Issue: The initial codebase had 0% test coverage.
+   - Remediation: Integrated Jest (frontend) and Pytest (backend) to validate core cryptographical tokens, data validation layers, and designed a CI/CD pipeline via GitHub Actions.
+
+---
+
+### PRESENTATION STRUCTURE REQUIREMENTS
+
+Generate the content for 15 slides. For each slide, output:
+- Slide Number and Title (in French)
+- Suggested Visual Layout (describe the slide layout, diagrams, or charts)
+- Core Bullet Points (concise, technical, professional French text)
+- Speaker Notes (detailed script in French explaining what the student should say to the jury, maintaining a confident, academic, yet humble tone).
+
+#### Slide List:
+1. Page de Garde (Title, student name, academic year, jury details)
+2. Introduction et Mise en Contexte (The context of e-government in Morocco and citizen complaints)
+3. Objectifs et Fonctionnalites de la Plateforme (Key features: Submission, Tracking, Admin)
+4. Architecture Globale du Systeme (Diagrammatic description of BFF Next.js + Core API FastAPI)
+5. Choix Technologiques et Stack Technique (Justifications for Next.js, FastAPI, MySQL, Redis, Supabase)
+6. Le Flux de Depot d'une Reclamation (The multi-step process and synchronous challenges)
+7. Audit de Securite: La Faille IDOR/BOLA (Detailed explanation of the vulnerability and its risks)
+8. Remediation de la Faille IDOR/BOLA (Implementation of session checks and token comparison)
+9. Audit de Securite: Generateur SGP et Risques Pickle (Pickle RCE, LSTM entropy issue)
+10. Remediation: Migration vers un Standard CSPRNG (OS secrets module, NIST standards compliance)
+11. Audit de la Base de Donnees: Bifurcation et Denormalisation (1NF/2NF violations, VARCHAR dates)
+12. Plan de Remediation et Modele de Donnees Cible (The 9-table schema target and migration phases)
+13. Optimisation de la Performance et Resolution des Timeouts (Transition from sync to async, presigned URLs)
+14. Strategie d'Assurance Qualite et CI/CD (Pytest, Jest, GitHub Actions pipeline)
+15. Conclusion et Perspectives (Summary, lessons learned, and future work)
+
+Ensure that all text uses professional technical terms (e.g., BFF, CSPRNG, BOLA/IDOR, Normalization 3NF, Middleware Edge, Presigned URLs, Asynchronisme, etc.).
+Do not use any emojis, icons, or decorative symbols in the slide content or the speaker notes.
+Make the speaker notes thorough, covering typical academic defense questions and showing a deep mastery of security, database theory, and modern web architectures.

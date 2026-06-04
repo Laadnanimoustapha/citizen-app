@@ -1,6 +1,6 @@
 # REMAKA-SGOP-1M
 
-REMAKA is a character-level generative AI model designed to produce strong, human-readable passwords on demand. When integrated with the EGOR server, it receives an API request and returns a randomly generated password that follows a consistent, memorable pattern: **Adjective + Noun + Digits + Symbol** (e.g., `SpicySword3917^`).
+REMAKA is a character-level generative AI model designed to produce strong, human-readable passwords on demand. When integrated with the E-Citizen server, it receives an API request and returns a randomly generated password that follows a consistent, memorable pattern: **Adjective + Noun + Digits + Symbol** (e.g., `SpicySword3917^`).
 
 ---
 
@@ -50,7 +50,7 @@ The model reads 15 characters at a time and predicts the most likely next charac
 
 | Property       | Value                                         |
 |----------------|-----------------------------------------------|
-| Source          | Custom-generated dataset (EGOR project)       |
+| Source          | Custom-generated dataset (E-Citizen project)       |
 | File           | `combined_passwords.csv`                      |
 | Total Records  | 206,984 rows                                  |
 | Columns        | `id`, `password`, `label`                     |
@@ -188,4 +188,4 @@ REMAKA/
 ---
 ## Author
 
-EGOR Project -- LAADNANI
+E-Citizen Project -- LAADNANI
