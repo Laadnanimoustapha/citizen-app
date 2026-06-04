@@ -14,9 +14,9 @@ ALTER TABLE complaints ADD COLUMN subject VARCHAR(255) NOT NULL DEFAULT 'general
 -- 4. Migrate data from ministry to subject (if you want to keep the old data mapped)
 -- UPDATE complaints SET subject = ministry;
 
--- 5. Drop the old 'ministry' column and 'ministry_id' if they exist
-ALTER TABLE complaints DROP COLUMN IF EXISTS ministry;
-ALTER TABLE complaints DROP COLUMN IF EXISTS ministry_id;
+-- 5. Drop the old 'ministry' column and 'ministry_id' (commented out if they don't exist)
+ALTER TABLE complaints DROP COLUMN ministry;
+-- ALTER TABLE complaints DROP COLUMN ministry_id;
 
 -- 6. If you have an index on ministry, drop it and create one for subject
 -- DROP INDEX IF EXISTS idx_complaints_ministry ON complaints;
