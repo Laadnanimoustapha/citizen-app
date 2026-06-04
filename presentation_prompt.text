@@ -13,7 +13,7 @@ All data below comes from a verified, exhaustive codebase analysis. Use these pr
 - Project Name: E-Citizen (Portail National des Reclamations | Al-Bawaba Al-Wataniya lish-Shakayat)
 - Full Title in metadata: "E-CITIZEN - Portail National des Reclamations | Al-Bawaba Al-Wataniya lish-Shakayat"
 - Author: LAADNANI Moustapha
-- Organization: E-Citizen Project, under the Ministry of Interior (Ministere de l'Interieur), Secretariat General, Kingdom of Morocco
+- Organization: E-Citizen Project, under the Subject of Interior (Ministere de l'Interieur), Secretariat General, Kingdom of Morocco
 - Deployment URL: https://citizen-app-three.vercel.app
 - Academic Context: PFE (Projet de Fin d'Etudes) for the 2024-2026 academic cycle
 
@@ -41,7 +41,7 @@ All data below comes from a verified, exhaustive codebase analysis. Use these pr
 - Runtime: Python 3.10+
 - Database: mysql-connector-python (MySQL connector)
 - AI/ML: TensorFlow, Keras (LSTM model for password generation)
-- Data: pandas, numpy (dataset processing for REMAKA model)
+- Data: pandas, numpy (dataset processing for AI model)
 - HTTP: requests (external API calls)
 - Environment: python-dotenv (secrets management)
 - Security: Token-based admin authentication via X-Admin-Token header
@@ -94,7 +94,7 @@ All data below comes from a verified, exhaustive codebase analysis. Use these pr
 
 ### Page Structure (Next.js App Router)
 1. `/` (app/page.tsx - 1148 lines): Landing page with Hero, Services grid, Stats counter, FAQ accordion, Complaint modal, Tracking modal. Full FR/AR bilingual with RTL toggle.
-2. `/login` (app/login/page.tsx - 668 lines): Dual-mode authentication (Citizen / Admin tabs). Supports email/password login, Google OAuth 2.0, citizen registration with OTP email verification, and REMAKA AI password generation.
+2. `/login` (app/login/page.tsx - 668 lines): Dual-mode authentication (Citizen / Admin tabs). Supports email/password login, Google OAuth 2.0, citizen registration with OTP email verification, and AI AI password generation.
 3. `/track` (app/track/page.tsx - 575 lines): Complaint tracking page with reference search, vertical timeline (Submitted > In Review > Resolved), QR code sharing, and ownership-based PII protection.
 4. `/admin` (app/admin/page.tsx - 1387 lines): Full administrative dashboard with stats tiles, sortable/filterable complaint table, bulk status updates, CSV export, detail drawer with attachment preview, resolution modal, and print functionality.
 
@@ -112,7 +112,7 @@ Authentication:
 - GET /api/auth/google/session/route.ts: Returns session data after successful Google login
 - POST /api/auth/register/request-code/route.ts: Sends 6-digit OTP to email for registration
 - POST /api/auth/register/verify/route.ts: Verifies registration OTP and creates account
-- POST /api/auth/password/generate/route.ts: Proxies to FastAPI REMAKA model for AI password generation
+- POST /api/auth/password/generate/route.ts: Proxies to FastAPI AI model for AI password generation
 - POST /api/auth/logout/route.ts: Clears session cookie
 
 Complaints:
@@ -122,7 +122,7 @@ Complaints:
 
 Admin:
 - GET /api/admin/stats/route.ts: Returns complaint counts by status
-- GET /api/admin/complaints/route.ts: Lists complaints with search/filter/ministry parameters
+- GET /api/admin/complaints/route.ts: Lists complaints with search/filter/subject parameters
 - PUT /api/admin/complaints/[id]/status/route.ts: Updates complaint status, triggers email notification on status change, generates resolution PDF on "resolved"
 - GET /api/admin/complaints/[id]/attachments/route.ts: Lists complaint attachments
 
@@ -131,7 +131,7 @@ Admin:
 - clientAuth.ts (92 lines): Client-side session helpers using sessionStorage. Stores email, role, and full name. Implements safe redirect path validation (prevents open redirect via `isSafeAppPath`).
 - googleOAuth.ts: Google OAuth configuration helpers (client ID, secret, redirect URI)
 - pdfGenerator.tsx (712 lines): Two PDF generators using @react-pdf/renderer:
-  1. generateComplaintPDFBuffer(): Official "Recepisse de Depot de Plainte en Ligne" with bilingual FR/AR layout, Kingdom of Morocco header, Ministry of Interior branding, Amiri font, QR code for tracking, electronic stamp image, and legal disclaimer.
+  1. generateComplaintPDFBuffer(): Official "Recepisse de Depot de Plainte en Ligne" with bilingual FR/AR layout, Kingdom of Morocco header, Subject of Interior branding, Amiri font, QR code for tracking, electronic stamp image, and legal disclaimer.
   2. generateResolutionPDFBuffer(): "Rapport de Resolution et Cloture de Plainte" with resolution details, signatory field, and official closure attestation.
 - emailTemplates.ts (452 lines): Three HTML email templates:
   1. buildComplaintConfirmationEmail(): Confirmation with reference number, complaint details table, and tracking CTA button
@@ -148,7 +148,7 @@ Admin:
   - MySQL database connection via execute_query() utility function
   - File size validation (max 5MB per attachment)
 
-- backend/SGP.py (85 lines): REMAKA AI password generator
+- backend/SGP.py (85 lines): AI AI password generator
   - Architecture: 2-layer stacked LSTM (256 + 128 units) with 20% Dropout
   - Total Parameters: 1,647,209 (6.28 MB total, 2.09 MB trainable)
   - Input: Sequence of 15 characters, vocabulary of 77 unique characters
@@ -163,18 +163,18 @@ Admin:
 
 ### Current Production Schema (3 Tables - MVP)
 1. users: id (PK, AUTO_INCREMENT), full_name, email (UNIQUE), password_hash, role (DEFAULT 'admin'), created_at
-2. complaints: id (PK, AUTO_INCREMENT), reference_number (UNIQUE), full_name, cin, phone, email, complaint_type, ministry, description (TEXT), status (DEFAULT 'submitted'), created_at
+2. complaints: id (PK, AUTO_INCREMENT), reference_number (UNIQUE), full_name, cin, phone, email, complaint_type, subject, description (TEXT), status (DEFAULT 'submitted'), created_at
 3. complaint_attachments: id (PK, AUTO_INCREMENT), complaint_id (FK -> complaints.id ON DELETE CASCADE), file_name, file_url (VARCHAR 1000), created_at
 
 ### Normalization Violations Identified
 - 1NF Violation: Citizen PII (full_name, cin, phone, email) duplicated across every complaint row. A single citizen filing 5 complaints has their data stored 5 times.
 - 2NF Violation: Citizen attributes depend on the citizen identity (email/cin), not on the complaint primary key.
-- Missing: No citizens table, no ministry lookup table, no status history audit log, no timestamps for status transitions, no resolution_details column (added dynamically in code but not in schema).
+- Missing: No citizens table, no subject lookup table, no status history audit log, no timestamps for status transitions, no resolution_details column (added dynamically in code but not in schema).
 
 ### Target 9-Table Normalized Schema (Designed in Audit)
 1. citizens (id, full_name, cin, phone, email, password_hash, created_at)
 2. admins (id, full_name, email, password_hash, role, created_at)
-3. ministries (id, name_fr, name_ar, code)
+3. subjects (id, name_fr, name_ar, code)
 4. complaint_types (id, label_fr, label_ar)
 5. complaints (id, reference_number, citizen_id FK, complaint_type_id FK, ministry_id FK, description, current_status, created_at)
 6. complaint_attachments (id, complaint_id FK, file_name, file_url, file_size, mime_type, created_at)
@@ -197,7 +197,7 @@ Admin:
 1. Email/Password Login: Client -> POST /api/auth/login -> FastAPI /auth/login -> bcrypt verification -> session cookie set
 2. Google OAuth 2.0: Client -> GET /api/auth/google -> Google Consent Screen -> Callback with code -> Token exchange -> Profile fetch -> OTP sent to email -> Verification -> Session cookie set
 3. Citizen Registration: Client -> POST /api/auth/register/request-code -> FastAPI creates user + OTP -> Email sent -> Client -> POST /api/auth/register/verify -> Account activated -> Session cookie set
-4. AI Password (REMAKA): Client -> POST /api/auth/password/generate -> FastAPI -> SGP.py LSTM inference -> Generated password returned
+4. AI Password (AI): Client -> POST /api/auth/password/generate -> FastAPI -> SGP.py LSTM inference -> Generated password returned
 
 ### Admin Authentication
 - Server-side: X-Admin-Token header compared against HF_ADMIN_TOKEN environment variable
@@ -210,14 +210,14 @@ Admin:
 ### Finding 1: BOLA/IDOR on Complaint Tracking (CRITICAL)
 - Vulnerable Route: GET /api/complaints/track/[ref]/route.ts
 - Vector: Reference numbers follow pattern CIT-{YEAR}-{4DIGITS} (e.g., CIT-2026-0001 to CIT-2026-9999). Only 9,999 combinations. No authentication required.
-- Impact: Enumeration attack exposes full_name, cin, phone, email, complaint_type, ministry, description for every citizen.
+- Impact: Enumeration attack exposes full_name, cin, phone, email, complaint_type, subject, description for every citizen.
 - Remediation Applied: Track page now compares `getCitizenSessionEmail()` against `complaint.email`. Unauthorized users see "*** Confidentiel ***" for PII fields and cannot download resolution PDFs. The PDF download endpoint requires email or CIN verification in the POST body.
 
 ### Finding 2: Pickle Deserialization RCE in SGP.py (CRITICAL)
 - Vulnerable Code: `pickle.load(open('path/to/model', 'rb'))` in _load_brain()
 - Vector: If model file is replaced with crafted pickle payload, arbitrary Python code executes on the server.
 - Additional Issue: Password generation uses `random.choice()` (Mersenne Twister, predictable) instead of `secrets.choice()` (CSPRNG).
-- Remediation: Migrate to `model.save('remaka.keras')` + `load_model('remaka.keras')` for safe Keras deserialization. Replace random with secrets module for entropy-critical operations.
+- Remediation: Migrate to `model.save('ai.keras')` + `load_model('ai.keras')` for safe Keras deserialization. Replace random with secrets module for entropy-critical operations.
 
 ### Finding 3: Public Supabase Storage Buckets (HIGH)
 - Issue: Uploaded complaint attachments (citizen ID cards, supporting documents) stored in public buckets accessible via direct URL.
@@ -253,7 +253,7 @@ Admin:
 - Two official document types generated server-side:
   1. "Recepisse de Depot de Plainte en Ligne" (Submission Receipt)
   2. "Rapport de Resolution et Cloture de Plainte" (Resolution Report)
-- Both feature: Kingdom of Morocco header, Ministry of Interior branding, Amiri Arabic font, bilingual section headers, QR code linking to tracking URL, electronic stamp (tampo.png), legal disclaimers
+- Both feature: Kingdom of Morocco header, Subject of Interior branding, Amiri Arabic font, bilingual section headers, QR code linking to tracking URL, electronic stamp (tampo.png), legal disclaimers
 - Technical: @react-pdf/renderer with custom StyleSheet, Font.register for Amiri, fs.readFileSync for logo/stamp assets
 
 ### Email Notification System
@@ -269,8 +269,8 @@ Admin:
 
 - Stats Overview: 4 tiles showing Total, New (submitted), In Review, and Resolved counts
 - Search: Full-text search by reference number, citizen name, or CIN
-- Filters: By ministry (Interior, Health, Education, Digital Transition) and by status (Submitted, In Review, Resolved)
-- Sortable Table: Columns for Reference, Name, CIN, Type, Ministry, Date, Status with ASC/DESC toggles
+- Filters: By subject (Interior, Health, Education, Digital Transition) and by status (Submitted, In Review, Resolved)
+- Sortable Table: Columns for Reference, Name, CIN, Type, Subject, Date, Status with ASC/DESC toggles
 - Bulk Actions: Multi-select complaints with batch status update
 - CSV Export: One-click export with bilingual headers (FR or AR based on current language), BOM for Excel UTF-8 compatibility
 - Detail Drawer: Side panel showing full citizen info, complaint details, description, attachments with inline preview, status update controls
@@ -280,16 +280,16 @@ Admin:
 
 ---
 
-## SECTION 10: AI MODEL - REMAKA-SGOP-1M
+## SECTION 10: AI MODEL - AI-SGOP-1M
 
-- Full Name: REMAKA-SGOP-1M (Secure Generative Open Password - 1 Million Parameters)
+- Full Name: AI-SGOP-1M (Secure Generative Open Password - 1 Million Parameters)
 - Purpose: Generate human-readable, memorable, strong passwords on demand
 - Architecture: Character-level RNN with 2 stacked LSTM layers (256 + 128 units), 20% Dropout, Dense output (77 units, softmax)
 - Parameters: 1,647,209 total (549,069 trainable, 1,098,140 optimizer state)
 - Dataset: 206,984 passwords from custom "combined_passwords.csv", filtered to label=1 (strong memorable passwords)
 - Pattern: Adjective + Noun + 3-4 Digits + Special Character (e.g., "DeafCable8673=", "FastNinja1091~")
 - Training: 30 epochs, batch size 256, Adam optimizer, T4 GPU, ~10-15 minutes
-- Integration: Frontend REMAKA button on registration form -> POST /api/auth/password/generate -> FastAPI -> SGP.py inference
+- Integration: Frontend AI button on registration form -> POST /api/auth/password/generate -> FastAPI -> SGP.py inference
 - Output: Single password string per API call, ~1-2 second generation time
 - Limitations: Not real English words, sequential prediction, no uniqueness guarantee
 
@@ -314,9 +314,9 @@ Generate the content for 15 slides. For each slide, output:
 8. Systeme d'Authentification et Gestion de Sessions (Diagramme: Login Email/Password, Google OAuth 2.0 avec OTP, Inscription Citoyen avec verification email. Token HMAC-SHA256, cookie httpOnly, crypto.timingSafeEqual, duree de session 7 jours)
 9. Audit de Securite: Faille IDOR/BOLA sur le Suivi (Diagramme d'attaque: enumeration des references CIT-2026-XXXX, acces non authentifie aux donnees PII. Classifier selon OWASP Top 10 2021 API1: Broken Object Level Authorization)
 10. Remediation IDOR/BOLA (Code avant/apres: route sans verification vs comparaison email session/record. Montrer getCitizenSessionEmail(), le masquage PII "*** Confidentiel ***", et la verification d'identite pour le telechargement PDF)
-11. Audit de Securite: Risques IA/Pickle et Generateur SGP (Diagramme: pickle.load() -> execution de code arbitraire. Mersenne Twister vs CSPRNG. Presenter le modele REMAKA: architecture LSTM, dataset 206k mots de passe, pattern Adjective+Noun+Digits+Symbol)
+11. Audit de Securite: Risques IA/Pickle et Generateur SGP (Diagramme: pickle.load() -> execution de code arbitraire. Mersenne Twister vs CSPRNG. Presenter le modele AI: architecture LSTM, dataset 206k mots de passe, pattern Adjective+Noun+Digits+Symbol)
 12. Audit de la Base de Donnees: Violations de Normalisation (Schema actuel 3 tables vs schema cible 9 tables. Tableau de violations: 1NF duplication PII, 2NF dependances partielles, absence d'historique de statuts, VARCHAR pour dates. Montrer l'impact sur l'integrite et la scalabilite)
-13. Plan de Migration et Modele de Donnees Cible (Diagramme ERD du schema 9 tables: citizens, admins, ministries, complaint_types, complaints, complaint_attachments, status_history, resolution_reports, otp_codes. Plan de migration en 3 phases)
+13. Plan de Migration et Modele de Donnees Cible (Diagramme ERD du schema 9 tables: citizens, admins, subjects, complaint_types, complaints, complaint_attachments, status_history, resolution_reports, otp_codes. Plan de migration en 3 phases)
 14. Optimisations: Performance, Stockage et Qualite (3 volets: 1) Async pipeline pour resoudre les timeouts Vercel, 2) Buckets prives Supabase avec presigned URLs, 3) Chiffrement AES-256-GCM pour les PII, 4) Pipeline CI/CD GitHub Actions avec Jest + Pytest)
 15. Conclusion et Perspectives (Bilan des contributions, lecons apprises, roadmap: chiffrement PII, migration schema, monitoring Sentry, integration Kafka pour le traitement evenementiel, ouverture a d'autres administrations)
 

@@ -383,7 +383,7 @@
         </div>
         <div class="cover-header-right">
           <div class="institution-name" style="text-align: right;">Royaume du Maroc</div>
-          <div class="major-title" style="text-align: right;">Ministère de l'Enseignement Supérieur, de la Recherche Scientifique et de l'Innovation</div>
+          <div class="major-title" style="text-align: right;">Sujet de l'Enseignement Supérieur, de la Recherche Scientifique et de l'Innovation</div>
         </div>
       </div>
 
@@ -435,7 +435,7 @@
         <li style="margin-bottom: 8px;">V.1 Protection des Mots de Passe via bcrypt............................................................................................................ 25</li>
         <li style="margin-bottom: 8px;">V.2 Gestion des Sessions Apatrides Signées (HMAC-SHA256)................................................................................... 27</li>
         <li style="margin-bottom: 8px;">V.3 Droit des Données et Respect de la Loi Marocaine 09-08........................................................................................ 29</li>
-        <li style="margin-bottom: 12px;"><span class="bold">Chapitre VI : Machine Learning et Réseaux de Neurones Récurrents (REMAKA)</span>.......................................................... 31</li>
+        <li style="margin-bottom: 12px;"><span class="bold">Chapitre VI : Machine Learning et Réseaux de Neurones Récurrents (AI)</span>.......................................................... 31</li>
         <li style="margin-bottom: 8px;">VI.1 Architecture Mathématique du Réseau de Neurones (RNN/LSTM)........................................................................... 31</li>
         <li style="margin-bottom: 8px;">VI.2 Inférence Matricielle et Échantillonnage Thermique.............................................................................................. 33</li>
         <li style="margin-bottom: 12px;"><span class="bold">Chapitre VII : Analyse, Visualisation des Données et Statistiques Appliquées</span>............................................................... 35</li>
@@ -539,7 +539,7 @@
       <h2 class="chapter-title">Introduction Générale</h2>
       <p>La dématérialisation et la numérisation des services de l'État constituent des priorités absolues dans le cadre de la transition numérique du Royaume du Maroc. La simplification des démarches administratives, le renforcement de la transparence opérationnelle et le rapprochement du citoyen avec ses administrations publiques sont au cœur des stratégies nationales de gouvernance.</p>
       <p>Traditionnellement, la soumission et le traitement des réclamations administratives souffraient d'un certain nombre d'inefficacités systémiques : canaux multiples non connectés, perte d'informations physiques, manque de traçabilité en temps réel, absence d'outils analytiques centralisés pour évaluer les performances des services publics, et failles de sécurité liées au traitement des données personnelles.</p>
-      <p>Pour répondre à ces enjeux cruciaux, le projet **Portail National E-Citizen** a été conçu. Il s'agit d'une plateforme web distribuée à l'échelle nationale permettant aux citoyens de soumettre des réclamations officielles à l'encontre de différents ministères partenaires, de joindre des justificatifs stockés en nuage de manière sécurisée, et de suivre instantanément l'état de traitement de leurs dossiers via un identifiant unique cryptographique.</p>
+      <p>Pour répondre à ces enjeux cruciaux, le projet **Portail National E-Citizen** a été conçu. Il s'agit d'une plateforme web distribuée à l'échelle nationale permettant aux citoyens de soumettre des réclamations officielles à l'encontre de différents sujets partenaires, de joindre des justificatifs stockés en nuage de manière sécurisée, et de suivre instantanément l'état de traitement de leurs dossiers via un identifiant unique cryptographique.</p>
       <p>En tant que Projet de Fin d'Études (PFE) préparé au sein de la filière **DUT Ingénierie des Données**, ce travail ne se limite pas à la mise en œuvre d'une interface utilisateur. Il propose une architecture de données complète, optimisée et hautement sécurisée. L'application intègre des briques technologiques avancées telles qu'un moteur de limitation de débit par cache en mémoire NoSQL Redis, des pipelines d'agrégation de métriques statistiques, et un module d'intelligence artificielle fondé sur un modèle de deep learning (réseau de neurones récurrents de type LSTM) entraîné à générer des mots de passe robustes et structurés.</p>
       <p>Ce rapport présente une étude exhaustive de la conception à la réalisation de la plateforme E-Citizen. La méthodologie employée structure les différentes étapes du développement en accord parfait avec le programme pédagogique de notre formation universitaire, démontrant ainsi l'applicabilité pratique de chacun des modules étudiés.</p>
     </div>
@@ -560,7 +560,7 @@
       <p>La construction de la plateforme E-Citizen respecte un cycle de vie en cascade révisé, intégrant des itérations agiles pour la phase de prototypage. La première phase a consisté en une étude des besoins et de la modélisation UML (Unified Modeling Language) pour formaliser le périmètre applicatif.</p>
       
       <h4 class="subsection-title">I.1.1 Besoins Fonctionnels</h4>
-      <p>Les besoins fonctionnels décrivent les actions que le système doit être capable de réaliser en réponse aux interactions des différents utilisateurs. Pour notre plateforme, nous distinguons trois profils d'utilisateurs distincts : le citoyen anonyme, l'agent administratif affecté à un ministère, et le super-administrateur système.</p>
+      <p>Les besoins fonctionnels décrivent les actions que le système doit être capable de réaliser en réponse aux interactions des différents utilisateurs. Pour notre plateforme, nous distinguons trois profils d'utilisateurs distincts : le citoyen anonyme, l'agent administratif affecté à un sujet, et le super-administrateur système.</p>
       <ul>
         <li><strong>Espace Citoyen :</strong> Consultation de l'accueil informatif, navigation au sein de l'espace interactif FAQ, soumission sécurisée de plaintes avec formulaire d'identité et téléversement de pièces jointes justificatives, génération d'une référence unique sécurisée et téléchargement de reçus PDF bilingues.</li>
         <li><strong>Module de Suivi :</strong> Recherche en temps réel de l'état d'avancement d'un dossier via une référence, avec affichage d'une timeline chronologique détaillée issue de la base de données.</li>
@@ -650,7 +650,7 @@ if not reference_number:
 
       <pre><code>-- Initialisation du schéma de production E-Citizen
 
-CREATE TABLE IF NOT EXISTS ministries (
+CREATE TABLE IF NOT EXISTS subjects (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name_fr VARCHAR(100) NOT NULL,
     name_ar VARCHAR(100) NOT NULL,
@@ -682,7 +682,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     phone VARCHAR(30) NOT NULL,
     email VARCHAR(150) NOT NULL,
     complaint_type VARCHAR(100) NOT NULL,
-    ministry VARCHAR(100) NOT NULL,
+    subject VARCHAR(100) NOT NULL,
     description TEXT NOT NULL,
     status ENUM('submitted', 'review', 'resolved') DEFAULT 'submitted',
     resolution_details TEXT DEFAULT NULL,
@@ -789,7 +789,7 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
     <!-- CHAPITRE VI -->
     <div class="chapter">
       <div class="chapter-num">Chapitre VI</div>
-      <h2 class="chapter-title">Machine Learning et Réseaux de Neurones Récurrents (REMAKA)</h2>
+      <h2 class="chapter-title">Machine Learning et Réseaux de Neurones Récurrents (AI)</h2>
       
       <div class="callout">
         <div class="callout-title">Correspondance avec le module : M235 Machine Learning et Data Mining</div>
@@ -797,8 +797,8 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
       </div>
 
       <h3 class="section-title">1. Project Overview</h3>
-      <p>REMAKA is an AI-powered password generation system that produces strong, memorable passwords by learning the structural and statistical patterns found in real-world high-quality passwords. Unlike traditional random password generators that produce sequences with no internal logic, REMAKA uses a trained neural network to generate passwords that are both cryptographically strong and humanly memorable.</p>
-      <p>The core insight is that strong passwords do not need to be random — they need to be unpredictable to an attacker while remaining meaningful to a human. REMAKA achieves this by training a character-level language model on a curated dataset of strong passwords, then using that model to generate new passwords that mirror the learned patterns.</p>
+      <p>AI is an AI-powered password generation system that produces strong, memorable passwords by learning the structural and statistical patterns found in real-world high-quality passwords. Unlike traditional random password generators that produce sequences with no internal logic, AI uses a trained neural network to generate passwords that are both cryptographically strong and humanly memorable.</p>
+      <p>The core insight is that strong passwords do not need to be random — they need to be unpredictable to an attacker while remaining meaningful to a human. AI achieves this by training a character-level language model on a curated dataset of strong passwords, then using that model to generate new passwords that mirror the learned patterns.</p>
 
       <h4 class="subsection-title">1.1 System Components</h4>
       <ul>
@@ -812,7 +812,7 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
 
       <h4 class="subsection-title">1.2 The Core Problem Being Solved</h4>
       <p>Standard password generators produce output like: <code>xK9!mQ2#rL7$vN4</code>. This is cryptographically strong but completely unmemorable. Users either write it down (defeating the purpose) or choose weaker passwords they can remember.</p>
-      <p>REMAKA generates passwords that have internal rhythm and structure — learned from real strong passwords — making them significantly easier to recall while maintaining high entropy.</p>
+      <p>AI generates passwords that have internal rhythm and structure — learned from real strong passwords — making them significantly easier to recall while maintaining high entropy.</p>
 
       <div class="page-break"></div>
 
@@ -872,7 +872,7 @@ Step 3 — Sample:         c* ~ Categorical(q)</code></pre>
       <p>The security of a generated password can be estimated using Shannon entropy. For a password of length L drawn from a vocabulary of effective size |V|:</p>
       <div class="math-block">H = L × log₂(|V|)</div>
       <p>Example: L = 20 characters, |V| = 72 symbols. H = 20 × log₂(72) ≈ 20 × 6.17 ≈ 123.4 bits.</p>
-      <p>A password with H &gt; 100 bits is considered computationally infeasible to brute-force with current technology. REMAKA's default 20-character output achieves well above this threshold.</p>
+      <p>A password with H &gt; 100 bits is considered computationally infeasible to brute-force with current technology. AI's default 20-character output achieves well above this threshold.</p>
 
       <div class="page-break"></div>
 
@@ -927,7 +927,7 @@ model.compile(loss='categorical_crossentropy', optimizer='adam')</code></pre>
         <li><code>char_to_num.pkl</code> — vocabulary encoding map</li>
         <li><code>num_to_char.pkl</code> — vocabulary decoding map</li>
         <li><code>good_data.pkl</code> — original password list for seeding</li>
-        <li><code>remaka-SGP.keras</code> — full model weights and architecture</li>
+        <li><code>ai-SGP.keras</code> — full model weights and architecture</li>
       </ul>
 
       <h3 class="section-title">4. Production System — SGP.py</h3>
@@ -984,12 +984,12 @@ Final output        Concatenated non-space characters, truncated to length</code
       <div class="page-break"></div>
 
       <h3 class="section-title">5. Why This Produces Memorable Passwords</h3>
-      <p>The key distinction between REMAKA and a random generator is that REMAKA has learned the conditional structure of strong passwords. Consider two 12-character outputs:</p>
+      <p>The key distinction between AI and a random generator is that AI has learned the conditional structure of strong passwords. Consider two 12-character outputs:</p>
       <ul>
         <li><strong>Random generator</strong> : <code>xK9!mQ2#rL7$</code> — no internal logic, pure entropy</li>
-        <li><strong>REMAKA output</strong> : <code>Blue4Sky!2x9</code> — follows a learned capitalization-word-number-symbol pattern</li>
+        <li><strong>AI output</strong> : <code>Blue4Sky!2x9</code> — follows a learned capitalization-word-number-symbol pattern</li>
       </ul>
-      <p>Both have high entropy. But the REMAKA password follows patterns that humans naturally encode in memory: a word, a number, a symbol cluster. The LSTM has learned that strong passwords tend to follow such patterns — not because it was told to, but because those patterns dominate the training data.</p>
+      <p>Both have high entropy. But the AI password follows patterns that humans naturally encode in memory: a word, a number, a symbol cluster. The LSTM has learned that strong passwords tend to follow such patterns — not because it was told to, but because those patterns dominate the training data.</p>
 
       <h4 class="subsection-title">5.1 What the Model Actually Learns</h4>
       <ul>
@@ -1001,7 +1001,7 @@ Final output        Concatenated non-space characters, truncated to length</code
       </ul>
 
       <h4 class="subsection-title">5.2 Security Properties</h4>
-      <p>Even though REMAKA passwords are more structured than pure random, they remain secure because:</p>
+      <p>Even though AI passwords are more structured than pure random, they remain secure because:</p>
       <ul>
         <li>The seed password is chosen randomly from thousands of training examples</li>
         <li>Temperature introduces controlled randomness at every generation step</li>
@@ -1208,7 +1208,7 @@ jobs:
       <h2 class="chapter-title">Conclusion Générale et Perspectives</h2>
       <p>La conception et la réalisation du Portail E-Citizen représentent une opportunité unique d'appliquer concrètement l'ensemble des concepts théoriques et pratiques assimilés au cours de notre cursus académique de deux ans en DUT Ingénierie des Données à l'École Supérieure de Technologie de Casablanca.</p>
       <p>En développant cette plateforme distribuée robuste et sécurisée, nous avons pu intégrer les technologies les plus demandées sur le marché professionnel actuel. La liaison étroite entre le framework frontend Next.js 14, l'API performante FastAPI (Python), les stockages relationnels MySQL (Aiven) et objets (Supabase), ainsi que la mise en cache haute performance Redis (Upstash), démontre la viabilité technique de notre solution pour répondre à une problématique d'utilité publique à l'échelle nationale.</p>
-      <p>L'intégration de briques d'intelligence artificielle fondées sur un réseau de neurones LSTM (Keras) pour la cybersécurité opérationnelle illustre parfaitement la pluridisciplinarité de notre cursus académique. Ce travail ouvre de larges perspectives de recherche et de développement futur. Il serait notamment envisageable d'adjoindre à la plateforme un modèle de Traitement Naturel du Langage (NLP) pour classifier automatiquement le texte de description des plaintes citoyennes vers le ministère concerné, ou d'implémenter des modèles de détection d'anomalies pour parer de manière proactive aux soumissions frauduleuses.</p>
+      <p>L'intégration de briques d'intelligence artificielle fondées sur un réseau de neurones LSTM (Keras) pour la cybersécurité opérationnelle illustre parfaitement la pluridisciplinarité de notre cursus académique. Ce travail ouvre de larges perspectives de recherche et de développement futur. Il serait notamment envisageable d'adjoindre à la plateforme un modèle de Traitement Naturel du Langage (NLP) pour classifier automatiquement le texte de description des plaintes citoyennes vers le sujet concerné, ou d'implémenter des modèles de détection d'anomalies pour parer de manière proactive aux soumissions frauduleuses.</p>
     </div>
 
     <div class="page-break"></div>
