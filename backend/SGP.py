@@ -14,16 +14,16 @@ _predict_lock = Lock()
 def _brain_dir():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     candidates = [
-        os.path.join(base_dir, "REMAKA", "BRAIN"),
-        os.path.join(os.getcwd(), "backend", "REMAKA", "BRAIN"),
-        os.path.join(os.getcwd(), "REMAKA", "BRAIN"),
+        os.path.join(base_dir, "ai", "BRAIN"),
+        os.path.join(os.getcwd(), "backend", "ai", "BRAIN"),
+        os.path.join(os.getcwd(), "ai", "BRAIN"),
     ]
 
     for candidate in candidates:
         if os.path.exists(candidate):
             return candidate
 
-    raise FileNotFoundError("REMAKA model directory was not found.")
+    raise FileNotFoundError("ai model directory was not found.")
 
 
 @lru_cache(maxsize=1)
