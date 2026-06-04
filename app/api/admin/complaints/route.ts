@@ -17,14 +17,14 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "";
     const search = searchParams.get("search") || "";
-    const ministry = searchParams.get("ministry") || "";
+    const subject = searchParams.get("subject") || "";
 
     const backendUrl = process.env.HF_BACKEND_URL;
 
     const queryParams = new URLSearchParams();
     if (status) queryParams.append("status_filter", status);
     if (search) queryParams.append("search_query", search);
-    if (ministry) queryParams.append("ministry_filter", ministry);
+    if (subject) queryParams.append("subject_filter", subject);
 
     const complaintsUrl = `${backendUrl}/admin/complaints?${queryParams.toString()}`;
 

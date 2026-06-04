@@ -100,11 +100,19 @@ export interface TranslationSet {
   
   labelCompType: string;
   labelCompDesc: string;
-  labelCompMinistry: string;
-  optMinistry1: string;
-  optMinistry2: string;
-  optMinistry3: string;
-  optMinistry4: string;
+  labelCompSubject: string;
+  optSubjectHealth: string;
+  optSubjectSafety: string;
+  optSubjectEducation: string;
+  optSubjectInfrastructure: string;
+  optSubjectEnvironment: string;
+  optSubjectTransport: string;
+  optSubjectSocial: string;
+  optSubjectEconomy: string;
+  optSubjectUrban: string;
+  optSubjectWater: string;
+  optSubjectConsumer: string;
+  optSubjectAdmin: string;
   
   labelAttachments: string;
   dragDropText: string;
@@ -229,11 +237,19 @@ export const translations: Record<Language, TranslationSet> = {
     
     labelCompType: "Type de Réclamation",
     labelCompDesc: "Description détaillée de la situation",
-    labelCompMinistry: "Administration concernée",
-    optMinistry1: "Ministère de l'Intérieur",
-    optMinistry2: "Ministère de la Santé et de la Protection Sociale",
-    optMinistry3: "Ministère de l'Éducation Nationale",
-    optMinistry4: "Ministère de la Transition Numérique et de la Réforme Administrative",
+    labelCompSubject: "Sujet concerné",
+    optSubjectHealth: "Santé",
+    optSubjectSafety: "Sécurité Publique",
+    optSubjectEducation: "Éducation & Enseignement",
+    optSubjectInfrastructure: "Infrastructures & Routes",
+    optSubjectEnvironment: "Environnement & Propreté",
+    optSubjectTransport: "Transport & Mobilité",
+    optSubjectSocial: "Services Sociaux",
+    optSubjectEconomy: "Économie & Emploi",
+    optSubjectUrban: "Urbanisme & Logement",
+    optSubjectWater: "Eau & Électricité",
+    optSubjectConsumer: "Droits des Consommateurs",
+    optSubjectAdmin: "Administration Publique",
     
     labelAttachments: "Pièces Justificatives",
     dragDropText: "Glissez-déposez vos fichiers ici, ou cliquez pour parcourir (PDF, PNG, JPG - Max 5Mo)",
@@ -355,11 +371,19 @@ export const translations: Record<Language, TranslationSet> = {
     
     labelCompType: "نوع الشكاية",
     labelCompDesc: "وصف تفصيلي للشكاية والوضعية",
-    labelCompMinistry: "الإدارة المعنية بالشكاية",
-    optMinistry1: "وزارة الداخلية",
-    optMinistry2: "وزارة الصحة والحماية الاجتماعية",
-    optMinistry3: "وزارة التربية الوطنية والتعليم الأولي والرياضة",
-    optMinistry4: "وزارة الانتقال الرقمي وإصلاح الإدارة",
+    labelCompSubject: "الموضوع المعني بالشكاية",
+    optSubjectHealth: "الصحة",
+    optSubjectSafety: "الأمن العام",
+    optSubjectEducation: "التعليم والتدريس",
+    optSubjectInfrastructure: "البنية التحتية والطرق",
+    optSubjectEnvironment: "البيئة والنظافة",
+    optSubjectTransport: "النقل والتنقل",
+    optSubjectSocial: "الخدمات الاجتماعية",
+    optSubjectEconomy: "الاقتصاد والتشغيل",
+    optSubjectUrban: "التعمير والإسكان",
+    optSubjectWater: "الماء والكهرباء",
+    optSubjectConsumer: "حقوق المستهلك",
+    optSubjectAdmin: "الإدارة العامة",
     
     labelAttachments: "الوثائق الداعمة للطلب",
     dragDropText: "قم بسحب وإسقاط ملفاتك هنا، أو انقر للتصفح (PDF, PNG, JPG - الحد الأقصى 5 ميغابايت)",

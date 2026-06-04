@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { fullName, cin, phone, compType, ministry, description, files } = body;
+    const { fullName, cin, phone, compType, subject, description, files } = body;
     const email = session.email;
 
     // 1. Generate reference number CIT-2026-XXXX in Next.js
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       phone,
       email,
       compType,
-      ministry,
+      subject,
       description,
       referenceNumber,
       appHost,
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       phone,
       email,
       compType,
-      ministry,
+      subject,
       description,
       referenceNumber,
       pdf: {
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
             fullName,
             referenceNumber,
             compType,
-            ministry,
+            subject,
             submittedAt,
           }),
           attachments: [

@@ -472,7 +472,7 @@ export async function generateComplaintPDFBuffer(data: any): Promise<Buffer> {
           <Text style={s.sectionHeaderAr}>{ar('2. تفاصيل الشكاية')}</Text>
         </View>
         <DataRow labelFr="Sujet de la Plainte" value={data.compType} labelAr="موضوع الشكاية" />
-        <DataRow labelFr="Catégorie" value={data.ministry} labelAr="الفئة" alt />
+        <DataRow labelFr="Catégorie" value={data.subject} labelAr="الفئة" alt />
         <DataRow labelFr="Description" value={data.description} labelAr="وصف الشكاية" />
         <DataRow labelFr="Date de Dépôt" value={fullDateStr} labelAr="تاريخ الإيداع" alt />
         <DataRow labelFr="Identifiant de Suivi" value={data.referenceNumber} labelAr="رقم التتبع" />
@@ -653,7 +653,7 @@ export async function generateResolutionPDFBuffer(data: any): Promise<Buffer> {
           <Text style={s.sectionHeaderAr}>{ar('2. تفاصيل الشكاية الأصلية')}</Text>
         </View>
         <DataRow labelFr="Sujet de la Plainte" value={data.compType} labelAr="موضوع الشكاية" />
-        <DataRow labelFr="Ministère" value={data.ministry} labelAr="الوزارة" alt />
+        <DataRow labelFr="Catégorie" value={data.subject} labelAr="الفئة" alt />
         <DataRow labelFr="Description" value={data.description} labelAr="وصف الشكاية" />
 
         {/* ===== SECTION 3: RESOLUTION DETAILS ===== */}

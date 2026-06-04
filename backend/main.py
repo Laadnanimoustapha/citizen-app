@@ -101,17 +101,21 @@ class ComplaintSubmitRequest(BaseModel):
     phone: str = Field(..., min_length=8, max_length=20)
     email: EmailStr
     compType: str = Field(..., max_length=100)
-    ministry: str
+    subject: str
     description: str = Field(..., min_length=10, max_length=5000)
     referenceNumber: Optional[str] = None
     pdf: Optional[FileAttachment] = None
     files: List[FileAttachment] = []
 
-    @validator("ministry")
-    def validate_ministry(cls, v):
-        allowed = {"interior", "health", "education", "digital"}
+    @validator("subject")
+    def validate_subject(cls, v):
+        allowed = {
+            "health", "safety", "education", "infrastructure", 
+            "environment", "transport", "social", "economy", 
+            "urban", "water", "consumer", "admin"
+        }
         if v not in allowed:
-            raise ValueError(f"ministry must be one of: {', '.join(allowed)}")
+            raise ValueError(f"subject must be one of: {', '.join(allowed)}")
         return v
 
 class ComplaintSubmitResponse(BaseModel):
@@ -138,7 +142,7 @@ def generate_password(req: PasswordGenerateRequest):
         )
         return PasswordGenerateResponse(success=True, password=password)
     except Exception as e:
-        print(f"REMAKA password generation failed: {e}")
+        print(f"AI password generation failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="AI password generation failed"
@@ -287,7 +291,7 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
     insert_query = """
         INSERT INTO complaints (
             reference_number, full_name, cin, phone, email, 
-            complaint_type, ministry, description, status
+            complaint_type, subject, description, status
         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
     """
     params = (
@@ -297,7 +301,7 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
         req.phone,
         req.email,
         req.compType,
-        req.ministry,
+        req.subject,
         req.description,
         "submitted"
     )
@@ -351,7 +355,7 @@ def submit_complaint(req: ComplaintSubmitRequest, request: Request):
 def track_complaint(ref: str):
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, ministry, description, status, created_at
+               complaint_type, subject, description, status, created_at
         FROM complaints WHERE reference_number = %s
     """
     result = execute_query(query, (ref,), is_select=True)
@@ -371,7 +375,7 @@ def track_complaint(ref: str):
             "full_name": complaint['full_name'],
             "email": complaint['email'],
             "complaint_type": complaint['complaint_type'],
-            "ministry": complaint['ministry'],
+            "subject": complaint['subject'],
             "description": complaint['description'],
             "status": complaint['status'],
             "created_at": complaint['created_at'].isoformat() if hasattr(complaint['created_at'], 'isoformat') else str(complaint['created_at'])
@@ -416,7 +420,7 @@ def get_admin_stats():
 def list_admin_complaints(
     status_filter: Optional[str] = None,
     search_query: Optional[str] = None,
-    ministry_filter: Optional[str] = None
+    subject_filter: Optional[str] = None
 ):
     """
     Lists all complaints with optional filters.
@@ -424,7 +428,7 @@ def list_admin_complaints(
     """
     query = """
         SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, ministry, description, status, created_at,
+               complaint_type, subject, description, status, created_at,
                resolution_details, signatory
         FROM complaints WHERE 1=1
     """
@@ -434,9 +438,9 @@ def list_admin_complaints(
         query += " AND status = %s"
         params.append(status_filter)
 
-    if ministry_filter:
-        query += " AND ministry = %s"
-        params.append(ministry_filter)
+    if subject_filter:
+        query += " AND subject = %s"
+        params.append(subject_filter)
 
     if search_query:
         query += " AND (reference_number LIKE %s OR full_name LIKE %s OR cin LIKE %s)"
@@ -498,7 +502,7 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
     query = "UPDATE complaints SET status = %s, resolution_details = %s, signatory = %s WHERE id = %s"
     try:
         execute_query(query, (req.status, req.resolution_details, req.signatory, complaint_id))
-        fetch_query = "SELECT id, reference_number, full_name, cin, phone, email, complaint_type, ministry, description, status, resolution_details, signatory FROM complaints WHERE id = %s"
+        fetch_query = "SELECT id, reference_number, full_name, cin, phone, email, complaint_type, subject, description, status, resolution_details, signatory FROM complaints WHERE id = %s"
         complaint_data = execute_query(fetch_query, (complaint_id,), is_select=True)
 
         response_data = {"success": True, "message": "Status updated successfully"}
@@ -548,7 +552,7 @@ def internal_track_complaint(ref: str, request: Request):
 
     query = """
         SELECT reference_number, full_name, cin, phone, email,
-               complaint_type, ministry, description, status,
+               complaint_type, subject, description, status,
                resolution_details, signatory
         FROM complaints WHERE reference_number = %s
     """

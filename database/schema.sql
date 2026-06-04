@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     
     -- Complaint Info
     complaint_type VARCHAR(255) NOT NULL,
-    ministry VARCHAR(255) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
     description TEXT NOT NULL, -- VARCHAR(255) is limited to 255 characters
     
     -- Status and Tracking

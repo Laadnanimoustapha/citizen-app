@@ -19,7 +19,7 @@ interface ComplaintRecord {
   phone: string;
   email: string;
   compType: string;
-  ministry: string;
+  subject: string;
   description: string;
   date: string;
   status: 'submitted' | 'review' | 'resolved';
@@ -79,7 +79,7 @@ export default function TrackPage() {
           phone: '',
           email: result.data.email || '',
           compType: result.data.complaint_type,
-          ministry: result.data.ministry,
+          subject: result.data.subject,
           description: result.data.description,
           date: new Date(result.data.created_at).toLocaleDateString(currentLang === 'ar' ? 'ar-MA' : 'fr-FR'),
           status: result.data.status,
@@ -341,8 +341,8 @@ export default function TrackPage() {
                             </span>
                           </div>
                           <div>
-                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompMinistry}</span>
-                            <span className="font-bold text-gov-text-primary">{complaint.ministry}</span>
+                            <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompSubject}</span>
+                            <span className="font-bold text-gov-text-primary">{complaint.subject}</span>
                           </div>
                           <div>
                             <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompType}</span>

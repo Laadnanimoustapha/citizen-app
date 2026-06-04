@@ -3,10 +3,10 @@
 -- Resolves 1NF, 2NF, and 3NF violations identified in the DB Audit.
 -- Creates a scalable, fully normalized schema with proper referential integrity.
 -- ===============================================================================
-
--- 1. MINISTRIES REFERENCE TABLE
--- Resolves monolithic schema issues by extracting the ministry text field into a reference table.
-CREATE TABLE IF NOT EXISTS ministries (
+use DATABASE default_db
+-- 1. SUBJECTS REFERENCE TABLE
+-- Resolves monolithic schema issues by extracting the subject text field into a reference table.
+CREATE TABLE IF NOT EXISTS subjects (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     code VARCHAR(50) UNIQUE NOT NULL,
@@ -48,13 +48,13 @@ CREATE TABLE IF NOT EXISTS otp_codes (
 );
 
 -- 5. COMPLAINTS TABLE (Normalized)
--- Removes duplicated citizen PII and direct ministry names.
+-- Removes duplicated citizen PII and direct subject names.
 -- Replaces them with Foreign Keys to maintain referential integrity.
 CREATE TABLE IF NOT EXISTS complaints (
     id INT AUTO_INCREMENT PRIMARY KEY,
     reference_number VARCHAR(100) UNIQUE NOT NULL,
     citizen_id INT NOT NULL,
-    ministry_id INT NOT NULL,
+    subject_id INT NOT NULL,
     type VARCHAR(100) NOT NULL,
     description TEXT NOT NULL,
     status VARCHAR(50) DEFAULT 'pending',
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     FOREIGN KEY (citizen_id) REFERENCES citizens(id) ON DELETE RESTRICT,
-    FOREIGN KEY (ministry_id) REFERENCES ministries(id) ON DELETE RESTRICT
+    FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE RESTRICT
 );
 
 -- 6. COMPLAINT ATTACHMENTS TABLE
@@ -95,11 +95,11 @@ CREATE TABLE IF NOT EXISTS complaint_status_history (
 
 -- ===============================================================================
 -- DATA MIGRATION STRATEGY (Conceptual)
--- 1. INSERT INTO ministries (name, code) SELECT DISTINCT ministry, ... FROM old_complaints;
+-- 1. INSERT INTO subjects (name, code) SELECT DISTINCT subject, ... FROM old_complaints;
 -- 2. INSERT INTO citizens (cin, email, full_name, phone) SELECT DISTINCT cin, email, full_name, phone FROM old_complaints;
--- 3. INSERT INTO complaints (reference_number, citizen_id, ministry_id, ...) 
+-- 3. INSERT INTO complaints (reference_number, citizen_id, subject_id, ...) 
 --    SELECT c.reference_number, cit.id, m.id, ... 
 --    FROM old_complaints c 
 --    JOIN citizens cit ON c.email = cit.email 
---    JOIN ministries m ON c.ministry = m.name;
+--    JOIN subjects m ON c.subject = m.name;
 -- ===============================================================================

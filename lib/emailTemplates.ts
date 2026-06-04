@@ -2,14 +2,14 @@ export interface ComplaintConfirmationData {
   fullName: string;
   referenceNumber: string;
   compType: string;
-  ministry: string;
+  subject: string;
   submittedAt: string;
 }
 
 export function buildComplaintConfirmationEmail(
   data: ComplaintConfirmationData
 ): string {
-  const { fullName, referenceNumber, compType, ministry, submittedAt } = data;
+  const { fullName, referenceNumber, compType, subject, submittedAt } = data;
 
   return `
 <!DOCTYPE html>
@@ -122,9 +122,9 @@ export function buildComplaintConfirmationEmail(
                 </tr>
                 <tr>
                   <td style="padding:14px 20px;border-bottom:1px solid #f3f4f6;
-                              font-size:13px;color:#6b7280;">Ministere concerne</td>
+                              font-size:13px;color:#6b7280;">Sujet / Catégorie</td>
                   <td style="padding:14px 20px;border-bottom:1px solid #f3f4f6;
-                              font-size:13px;font-weight:500;color:#1a2233;">${ministry}</td>
+                              font-size:13px;font-weight:500;color:#1a2233;">${subject}</td>
                 </tr>
                 <tr>
                   <td style="padding:14px 20px;font-size:13px;color:#6b7280;">

@@ -17,7 +17,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [compType, setCompType] = useState('Service Qualité');
-  const [ministry, setMinistry] = useState("interior");
+  const [subject, setSubject] = useState("health");
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [consent, setConsent] = useState(false);
@@ -103,7 +103,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
           phone,
           email: userEmail,
           compType,
-          ministry,
+          subject,
           description,
           files: base64Files
         })
@@ -162,7 +162,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
     setPhone('');
     setEmail(userEmail);
     setCompType('Service Qualité');
-    setMinistry('interior');
+    setSubject('health');
     setDescription('');
     setFiles([]);
     setConsent(false);
@@ -328,16 +328,24 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-gov-text-primary">{t.labelCompMinistry}</label>
+                  <label className="text-xs font-bold text-gov-text-primary">{t.labelCompSubject}</label>
                   <select 
-                    value={ministry} 
-                    onChange={(e) => setMinistry(e.target.value)}
+                    value={subject} 
+                    onChange={(e) => setSubject(e.target.value)}
                     className="w-full px-3 py-2 border border-gov-surface-border rounded-md bg-gov-surface-alt/50 focus:outline-none focus:border-gov-primary focus:bg-white text-sm cursor-pointer transition-colors duration-200"
                   >
-                    <option value="interior">{t.optMinistry1}</option>
-                    <option value="health">{t.optMinistry2}</option>
-                    <option value="education">{t.optMinistry3}</option>
-                    <option value="digital">{t.optMinistry4}</option>
+                    <option value="health">{t.optSubjectHealth}</option>
+                    <option value="safety">{t.optSubjectSafety}</option>
+                    <option value="education">{t.optSubjectEducation}</option>
+                    <option value="infrastructure">{t.optSubjectInfrastructure}</option>
+                    <option value="environment">{t.optSubjectEnvironment}</option>
+                    <option value="transport">{t.optSubjectTransport}</option>
+                    <option value="social">{t.optSubjectSocial}</option>
+                    <option value="economy">{t.optSubjectEconomy}</option>
+                    <option value="urban">{t.optSubjectUrban}</option>
+                    <option value="water">{t.optSubjectWater}</option>
+                    <option value="consumer">{t.optSubjectConsumer}</option>
+                    <option value="admin">{t.optSubjectAdmin}</option>
                   </select>
                 </div>
               </div>

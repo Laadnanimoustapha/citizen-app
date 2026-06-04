@@ -96,7 +96,7 @@ export async function POST(
       phone: complaint.phone,
       email: complaint.email,
       compType: complaint.complaint_type,
-      ministry: complaint.ministry,
+      subject: complaint.subject,
       description: complaint.description,
       referenceNumber: complaint.reference_number,
       resolutionDetails: complaint.resolution_details || "Traitee et cloturee par l'administration.",

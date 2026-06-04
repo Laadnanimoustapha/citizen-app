@@ -17,7 +17,7 @@ interface ComplaintRecord {
   phone: string;
   email: string;
   compType: string;
-  ministry: string;
+  subject: string;
   description: string;
   date: string;
   status: 'submitted' | 'review' | 'resolved';
@@ -68,7 +68,7 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
           phone: '',
           email: '',
           compType: result.data.complaint_type,
-          ministry: result.data.ministry,
+          subject: result.data.subject,
           description: result.data.description,
           date: new Date(result.data.created_at).toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR'),
           status: result.data.status,
@@ -205,8 +205,21 @@ export default function TrackingModal({ isOpen, onClose, lang, defaultRef = '' }
                     <span className="font-semibold text-gov-text-primary">{complaint.fullName}</span>
                   </div>
                   <div>
-                    <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompMinistry}</span>
-                    <span className="font-semibold text-gov-text-primary">{complaint.ministry}</span>
+                    <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompSubject}</span>
+                    <span className="font-semibold text-gov-text-primary">
+                      {complaint.subject === "health" && (isRtl ? "الصحة" : "Santé")}
+                      {complaint.subject === "safety" && (isRtl ? "الأمن العام" : "Sécurité Publique")}
+                      {complaint.subject === "education" && (isRtl ? "التعليم والتدريس" : "Éducation & Enseignement")}
+                      {complaint.subject === "infrastructure" && (isRtl ? "البنية التحتية" : "Infrastructures")}
+                      {complaint.subject === "environment" && (isRtl ? "البيئة" : "Environnement")}
+                      {complaint.subject === "transport" && (isRtl ? "النقل" : "Transport")}
+                      {complaint.subject === "social" && (isRtl ? "الخدمات الاجتماعية" : "Services Sociaux")}
+                      {complaint.subject === "economy" && (isRtl ? "الاقتصاد" : "Économie")}
+                      {complaint.subject === "urban" && (isRtl ? "التعمير" : "Urbanisme")}
+                      {complaint.subject === "water" && (isRtl ? "الماء والكهرباء" : "Eau & Électricité")}
+                      {complaint.subject === "consumer" && (isRtl ? "حقوق المستهلك" : "Droits Consommateurs")}
+                      {complaint.subject === "admin" && (isRtl ? "الإدارة العامة" : "Administration Publique")}
+                    </span>
                   </div>
                   <div>
                     <span className="text-xs text-gov-text-secondary font-medium block mb-0.5">{t.labelCompType}</span>

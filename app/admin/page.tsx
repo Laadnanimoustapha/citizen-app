@@ -13,7 +13,7 @@ interface Complaint {
   phone: string;
   email: string;
   complaint_type: string;
-  ministry: string;
+  subject: string;
   description: string;
   status: string;
   created_at: string;
@@ -41,7 +41,7 @@ export default function AdminPage() {
   // Query & Filters
   const [search, setSearch] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
-  const [selectedMinistry, setSelectedMinistry] = useState<string>("");
+  const [selectedSubject, setSelectedSubject] = useState<string>("");
 
   // Selected Detail Complaint
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
@@ -98,7 +98,7 @@ export default function AdminPage() {
       const queryParams = new URLSearchParams();
       if (selectedStatus) queryParams.append("status", selectedStatus);
       if (search) queryParams.append("search", search);
-      if (selectedMinistry) queryParams.append("ministry", selectedMinistry);
+      if (selectedSubject) queryParams.append("subject", selectedSubject);
 
       const complaintsRes = await fetch(`/api/admin/complaints?${queryParams.toString()}`, { cache: "no-store" });
       if (complaintsRes.ok) {
@@ -118,13 +118,13 @@ export default function AdminPage() {
     if (isAdmin) {
       fetchData();
     }
-  }, [isAdmin, selectedStatus, selectedMinistry]);
+  }, [isAdmin, selectedStatus, selectedSubject]);
 
   // Reset pagination on filter changes
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds([]);
-  }, [selectedStatus, selectedMinistry, search]);
+  }, [selectedStatus, selectedSubject, search]);
 
   // Client-side sorting
   const sortedComplaints = React.useMemo(() => {
@@ -173,7 +173,7 @@ export default function AdminPage() {
       item.full_name,
       item.cin,
       item.complaint_type,
-      item.ministry,
+      item.subject,
       item.created_at,
       item.status
     ]);
@@ -339,12 +339,20 @@ export default function AdminPage() {
                 <div class="value">${selectedComplaint.complaint_type}</div>
               </div>
               <div>
-                <div class="label">${adminT.colMinistry}</div>
+                <div class="label">${adminT.colSubject}</div>
                 <div class="value">
-                  ${selectedComplaint.ministry === "interior" ? (isRtl ? "الداخلية" : "Intérieur") : ""}
-                  ${selectedComplaint.ministry === "health" ? (isRtl ? "الصحة" : "Santé") : ""}
-                  ${selectedComplaint.ministry === "education" ? (isRtl ? "التربية" : "Éducation") : ""}
-                  ${selectedComplaint.ministry === "digital" ? (isRtl ? "الانتقال الرقمي" : "Transition") : ""}
+                  ${selectedComplaint.subject === "health" ? (isRtl ? "الصحة" : "Santé") : ""}
+                  ${selectedComplaint.subject === "safety" ? (isRtl ? "الأمن العام" : "Sécurité Publique") : ""}
+                  ${selectedComplaint.subject === "education" ? (isRtl ? "التعليم والتدريس" : "Éducation & Enseignement") : ""}
+                  ${selectedComplaint.subject === "infrastructure" ? (isRtl ? "البنية التحتية والطرق" : "Infrastructures & Routes") : ""}
+                  ${selectedComplaint.subject === "environment" ? (isRtl ? "البيئة والنظافة" : "Environnement & Propreté") : ""}
+                  ${selectedComplaint.subject === "transport" ? (isRtl ? "النقل والتنقل" : "Transport & Mobilité") : ""}
+                  ${selectedComplaint.subject === "social" ? (isRtl ? "الخدمات الاجتماعية" : "Services Sociaux") : ""}
+                  ${selectedComplaint.subject === "economy" ? (isRtl ? "الاقتصاد والتشغيل" : "Économie & Emploi") : ""}
+                  ${selectedComplaint.subject === "urban" ? (isRtl ? "التعمير والإسكان" : "Urbanisme & Logement") : ""}
+                  ${selectedComplaint.subject === "water" ? (isRtl ? "الماء والكهرباء" : "Eau & Électricité") : ""}
+                  ${selectedComplaint.subject === "consumer" ? (isRtl ? "حقوق المستهلك" : "Droits des Consommateurs") : ""}
+                  ${selectedComplaint.subject === "admin" ? (isRtl ? "الإدارة العامة" : "Administration Publique") : ""}
                 </div>
               </div>
               <div class="span-2">
@@ -415,15 +423,15 @@ export default function AdminPage() {
       ? "البحث بالمرجع، الاسم الكامل، أو رقم التعريف..."
       : "Recherche par référence, nom ou CIN...",
     searchBtn: isRtl ? "بحث" : "Rechercher",
-    filterMinistry: isRtl ? "الإدارة المعنية" : "Administration",
+    filterSubject: isRtl ? "الموضوع المعني" : "Sujet",
     filterStatus: isRtl ? "الحالة" : "Statut",
-    allMinistries: isRtl ? "جميع الإدارات" : "Toutes les administrations",
+    allSubjects: isRtl ? "جميع المواضيع" : "Tous les sujets",
     allStatuses: isRtl ? "جميع الحالات" : "Tous les statuts",
     colRef: isRtl ? "المرجع" : "Référence",
     colName: isRtl ? "الاسم الكامل" : "Nom Complet",
     colCin: isRtl ? "رقم التعريف" : "CIN",
     colType: isRtl ? "نوع الطلب" : "Type de Demande",
-    colMinistry: isRtl ? "الإدارة" : "Administration",
+    colSubject: isRtl ? "الموضوع" : "Sujet",
     colDate: isRtl ? "تاريخ التقديم" : "Date",
     colStatus: isRtl ? "الحالة" : "Statut",
     noData: isRtl
@@ -588,27 +596,29 @@ export default function AdminPage() {
 
             {/* Filters and Actions */}
             <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-              {/* Ministry Filter */}
+              {/* Subject Filter */}
               <div className="flex items-center gap-2 bg-gov-surface-alt border border-gov-surface-border rounded-md px-3 py-1.5 focus-within:border-gov-accent-gold transition-colors">
                 <label className="text-xs font-bold text-gov-text-secondary whitespace-nowrap">
-                  {adminT.filterMinistry}:
+                  {adminT.filterSubject}:
                 </label>
                 <select
-                  value={selectedMinistry}
-                  onChange={(e) => setSelectedMinistry(e.target.value)}
+                  value={selectedSubject}
+                  onChange={(e) => setSelectedSubject(e.target.value)}
                   className="text-xs font-semibold bg-transparent outline-none cursor-pointer text-gov-primary w-full"
                 >
-                  <option value="">{adminT.allMinistries}</option>
-                  <option value="interior">{isRtl ? "وزارة الداخلية" : "Ministère de l'Intérieur"}</option>
-                  <option value="health">
-                    {isRtl ? "وزارة الصحة والحماية الاجتماعية" : "Ministère de la Santé"}
-                  </option>
-                  <option value="education">
-                    {isRtl ? "وزارة التربية الوطنية" : "Ministère de l'Éducation"}
-                  </option>
-                  <option value="digital">
-                    {isRtl ? "وزارة الانتقال الرقمي" : "Ministère de la Transition Numérique"}
-                  </option>
+                  <option value="">{adminT.allSubjects}</option>
+                  <option value="health">{isRtl ? "الصحة" : "Santé"}</option>
+                  <option value="safety">{isRtl ? "الأمن العام" : "Sécurité Publique"}</option>
+                  <option value="education">{isRtl ? "التعليم والتدريس" : "Éducation & Enseignement"}</option>
+                  <option value="infrastructure">{isRtl ? "البنية التحتية والطرق" : "Infrastructures & Routes"}</option>
+                  <option value="environment">{isRtl ? "البيئة والنظافة" : "Environnement & Propreté"}</option>
+                  <option value="transport">{isRtl ? "النقل والتنقل" : "Transport & Mobilité"}</option>
+                  <option value="social">{isRtl ? "الخدمات الاجتماعية" : "Services Sociaux"}</option>
+                  <option value="economy">{isRtl ? "الاقتصاد والتشغيل" : "Économie & Emploi"}</option>
+                  <option value="urban">{isRtl ? "التعمير والإسكان" : "Urbanisme & Logement"}</option>
+                  <option value="water">{isRtl ? "الماء والكهرباء" : "Eau & Électricité"}</option>
+                  <option value="consumer">{isRtl ? "حقوق المستهلك" : "Droits des Consommateurs"}</option>
+                  <option value="admin">{isRtl ? "الإدارة العامة" : "Administration Publique"}</option>
                 </select>
               </div>
 
@@ -770,11 +780,11 @@ export default function AdminPage() {
                       <th className="py-3.5 px-4 font-bold">
                         <button
                           type="button"
-                          onClick={() => toggleSort("ministry")}
+                          onClick={() => toggleSort("subject")}
                           className="flex items-center gap-1 font-bold text-xs uppercase hover:text-gov-primary transition-colors focus:outline-none"
                         >
-                          <span>{adminT.colMinistry}</span>
-                          {sortBy === "ministry" ? (
+                          <span>{adminT.colSubject}</span>
+                          {sortBy === "subject" ? (
                             sortOrder === "asc" ? " ▲" : " ▼"
                           ) : " ↕"}
                         </button>
@@ -837,10 +847,18 @@ export default function AdminPage() {
                         <td className="py-3.5 px-4 font-sans text-xs">{item.cin}</td>
                         <td className="py-3.5 px-4 text-xs font-medium">{item.complaint_type}</td>
                         <td className="py-3.5 px-4 text-xs">
-                          {item.ministry === "interior" && (isRtl ? "الداخلية" : "Intérieur")}
-                          {item.ministry === "health" && (isRtl ? "الصحة" : "Santé")}
-                          {item.ministry === "education" && (isRtl ? "التربية الوطنية" : "Éducation")}
-                          {item.ministry === "digital" && (isRtl ? "الانتقال الرقمي" : "Transition Num.")}
+                          {item.subject === "health" && (isRtl ? "الصحة" : "Santé")}
+                          {item.subject === "safety" && (isRtl ? "الأمن العام" : "Sécurité Publique")}
+                          {item.subject === "education" && (isRtl ? "التعليم والتدريس" : "Éducation & Enseignement")}
+                          {item.subject === "infrastructure" && (isRtl ? "البنية التحتية" : "Infrastructures")}
+                          {item.subject === "environment" && (isRtl ? "البيئة" : "Environnement")}
+                          {item.subject === "transport" && (isRtl ? "النقل" : "Transport")}
+                          {item.subject === "social" && (isRtl ? "الخدمات الاجتماعية" : "Services Sociaux")}
+                          {item.subject === "economy" && (isRtl ? "الاقتصاد" : "Économie")}
+                          {item.subject === "urban" && (isRtl ? "التعمير" : "Urbanisme")}
+                          {item.subject === "water" && (isRtl ? "الماء والكهرباء" : "Eau & Électricité")}
+                          {item.subject === "consumer" && (isRtl ? "حقوق المستهلك" : "Droits Consommateurs")}
+                          {item.subject === "admin" && (isRtl ? "الإدارة العامة" : "Administration Publique")}
                         </td>
                         <td className="py-3.5 px-4 text-xs font-sans text-gov-text-secondary">
                           {formattedDate(item.created_at)}
@@ -1042,12 +1060,20 @@ export default function AdminPage() {
                     <span className="font-bold text-gov-primary">{selectedComplaint.complaint_type}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold text-gov-text-secondary block">{adminT.colMinistry}</span>
+                    <span className="text-[9px] font-bold text-gov-text-secondary block">{adminT.colSubject}</span>
                     <span className="font-semibold text-gov-primary">
-                      {selectedComplaint.ministry === "interior" && (isRtl ? "وزارة الداخلية" : "Intérieur")}
-                      {selectedComplaint.ministry === "health" && (isRtl ? "وزارة الصحة" : "Santé")}
-                      {selectedComplaint.ministry === "education" && (isRtl ? "وزارة التربية" : "Éducation")}
-                      {selectedComplaint.ministry === "digital" && (isRtl ? "الانتقال الرقمي" : "Transition")}
+                      {selectedComplaint.subject === "health" && (isRtl ? "الصحة" : "Santé")}
+                      {selectedComplaint.subject === "safety" && (isRtl ? "الأمن العام" : "Sécurité Publique")}
+                      {selectedComplaint.subject === "education" && (isRtl ? "التعليم والتدريس" : "Éducation & Enseignement")}
+                      {selectedComplaint.subject === "infrastructure" && (isRtl ? "البنية التحتية" : "Infrastructures")}
+                      {selectedComplaint.subject === "environment" && (isRtl ? "البيئة" : "Environnement")}
+                      {selectedComplaint.subject === "transport" && (isRtl ? "النقل" : "Transport")}
+                      {selectedComplaint.subject === "social" && (isRtl ? "الخدمات الاجتماعية" : "Services Sociaux")}
+                      {selectedComplaint.subject === "economy" && (isRtl ? "الاقتصاد" : "Économie")}
+                      {selectedComplaint.subject === "urban" && (isRtl ? "التعمير" : "Urbanisme")}
+                      {selectedComplaint.subject === "water" && (isRtl ? "الماء والكهرباء" : "Eau & Électricité")}
+                      {selectedComplaint.subject === "consumer" && (isRtl ? "حقوق المستهلك" : "Droits Consommateurs")}
+                      {selectedComplaint.subject === "admin" && (isRtl ? "الإدارة العامة" : "Administration Publique")}
                     </span>
                   </div>
                 </div>
@@ -1192,40 +1218,40 @@ export default function AdminPage() {
         </h2>
         
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Ministry Distribution */}
+          {/* Subject Distribution */}
           <div className="bg-white border border-gov-surface-border rounded-lg shadow-sm p-5 flex flex-col">
              <h3 className="text-xs font-bold text-gov-text-secondary mb-4 uppercase tracking-wider">
-               {isRtl ? "توزيع الشكايات حسب القطاع" : "Répartition par Secteur"}
+               {isRtl ? "توزيع الشكايات حسب الموضوع" : "Répartition par Sujet (Top 3)"}
              </h3>
              <div className="flex-1 flex flex-col justify-center gap-4">
-               {/* Interior */}
-               <div>
-                 <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
-                   <span>{isRtl ? "الداخلية" : "Intérieur"}</span>
-                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'interior').length / stats.total) * 100) : 0}%</span>
-                 </div>
-                 <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
-                   <div className="bg-gov-primary h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'interior').length / stats.total) * 100) : 0}%` }}></div>
-                 </div>
-               </div>
                {/* Health */}
                <div>
                  <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
                    <span>{isRtl ? "الصحة" : "Santé"}</span>
-                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'health').length / stats.total) * 100) : 0}%</span>
+                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.subject === 'health').length / stats.total) * 100) : 0}%</span>
                  </div>
                  <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
-                   <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'health').length / stats.total) * 100) : 0}%` }}></div>
+                   <div className="bg-gov-primary h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.subject === 'health').length / stats.total) * 100) : 0}%` }}></div>
+                 </div>
+               </div>
+               {/* Safety */}
+               <div>
+                 <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
+                   <span>{isRtl ? "الأمن العام" : "Sécurité Publique"}</span>
+                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.subject === 'safety').length / stats.total) * 100) : 0}%</span>
+                 </div>
+                 <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
+                   <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.subject === 'safety').length / stats.total) * 100) : 0}%` }}></div>
                  </div>
                </div>
                {/* Education */}
                <div>
                  <div className="flex justify-between text-xs font-semibold text-gov-primary mb-1">
                    <span>{isRtl ? "التعليم" : "Éducation"}</span>
-                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'education').length / stats.total) * 100) : 0}%</span>
+                   <span>{stats.total > 0 ? Math.round((complaints.filter(c => c.subject === 'education').length / stats.total) * 100) : 0}%</span>
                  </div>
                  <div className="w-full bg-gov-surface-alt rounded-full h-2.5">
-                   <div className="bg-emerald-600 h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.ministry === 'education').length / stats.total) * 100) : 0}%` }}></div>
+                   <div className="bg-emerald-600 h-2.5 rounded-full" style={{ width: `${stats.total > 0 ? Math.round((complaints.filter(c => c.subject === 'education').length / stats.total) * 100) : 0}%` }}></div>
                  </div>
                </div>
              </div>
