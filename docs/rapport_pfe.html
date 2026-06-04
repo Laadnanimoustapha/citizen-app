@@ -793,31 +793,272 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
       
       <div class="callout">
         <div class="callout-title">Correspondance avec le module : M235 Machine Learning et Data Mining</div>
-        <p class="no-indent">Ce chapitre examine le moteur d'intelligence artificielle intégré au portail : l'inférence du réseau de neurones REMAKA sous Keras pour la génération de mots de passe.</p>
+        <p class="no-indent">Technical Rapport : LSTM-Based Character-Level Language Model for Memorable Password Generation (SGP v2.3 — tolcad)</p>
       </div>
 
-      <h3 class="section-title">VI.1 Architecture Mathématique du Réseau de Neurones (RNN/LSTM)</h3>
-      <p>Le module de sécurité de la plateforme utilise le modèle neuronal **REMAKA** (implémenté dans <code>SGP.py</code>) pour générer des mots de passe robustes fondés sur l'apprentissage des structures de données de sécurité. Ce modèle utilise un réseau de neurones récurrents de type **LSTM** (Long Short-Term Memory) entraîné à prédire le caractère suivant d'une séquence de texte.</p>
-      <p>Pour chaque caractère prédit, le flux d'informations passe par trois portes d'activation mathématiques définies par les formules suivantes :</p>
-      
-      <div class="math-block">
-        Porte d'oubli : f_t = sigmoïde(W_f · [h_{t-1}, x_t] + b_f)<br>
-        Porte d'entrée : i_t = sigmoïde(W_i · [h_{t-1}, x_t] + b_i)<br>
-        Porte de sortie : o_t = sigmoïde(W_o · [h_{t-1}, x_t] + b_o)
-      </div>
+      <h3 class="section-title">1. Project Overview</h3>
+      <p>REMAKA is an AI-powered password generation system that produces strong, memorable passwords by learning the structural and statistical patterns found in real-world high-quality passwords. Unlike traditional random password generators that produce sequences with no internal logic, REMAKA uses a trained neural network to generate passwords that are both cryptographically strong and humanly memorable.</p>
+      <p>The core insight is that strong passwords do not need to be random — they need to be unpredictable to an attacker while remaining meaningful to a human. REMAKA achieves this by training a character-level language model on a curated dataset of strong passwords, then using that model to generate new passwords that mirror the learned patterns.</p>
 
-      <p>Les états de cellule LSTM permettent de conserver la mémoire à long terme de la structure syntaxique (alternance consonnes-voyelles, présence de caractères spéciaux en fin de chaîne), ce qui produit des mots de passe à la fois mémorisables pour l'humain et extrêmement complexes face aux attaques automatisées.</p>
+      <h4 class="subsection-title">1.1 System Components</h4>
+      <ul>
+        <li><strong>generative_remaka-SGOP.py</strong> : Training script — reads data, builds and trains the LSTM model, saves weights and mappings</li>
+        <li><strong>SGP.py</strong> : Production script — loads the trained model and exposes the password generation API</li>
+        <li><strong>sgp_2.3_tolcad.keras</strong> : Saved trained model weights (not included in this report)</li>
+        <li><strong>char_to_num.pkl</strong> : Serialized character-to-index vocabulary mapping</li>
+        <li><strong>num_to_char.pkl</strong> : Serialized index-to-character reverse mapping</li>
+        <li><strong>good_data.pkl</strong> : Serialized list of high-quality training passwords used as generation seeds</li>
+      </ul>
+
+      <h4 class="subsection-title">1.2 The Core Problem Being Solved</h4>
+      <p>Standard password generators produce output like: <code>xK9!mQ2#rL7$vN4</code>. This is cryptographically strong but completely unmemorable. Users either write it down (defeating the purpose) or choose weaker passwords they can remember.</p>
+      <p>REMAKA generates passwords that have internal rhythm and structure — learned from real strong passwords — making them significantly easier to recall while maintaining high entropy.</p>
 
       <div class="page-break"></div>
 
-      <h3 class="section-title">VI.2 Inférence Matricielle et Échantillonnage Thermique</h3>
-      <p>Le script d'inférence charge le modèle Keras <code>remaka_model.keras</code> et convertit la chaîne en entrée en un tenseur NumPy de dimensions <code>(1, SEQ_LENGTH, chars_len)</code> codé en un seul état actif (One-Hot Encoded). Les logits de sortie du modèle sont ajustés en appliquant une fonction de répartition probabiliste par température :</p>
+      <h3 class="section-title">2. Mathematical Foundations</h3>
       
-      <div class="math-block">
-        Probabilité ajustée : P(x_i) = exp(log(p_i) / T) / Sum_j(exp(log(p_j) / T))
-      </div>
+      <h4 class="subsection-title">2.1 Character-Level Language Modeling</h4>
+      <p>The system models passwords as sequences of characters. Given a sequence of N characters, the model learns to predict the probability distribution over all possible next characters. Formally:</p>
+      <div class="math-block">P(c_t | c_{t-1}, c_{t-2}, ..., c_{t-N})</div>
+      <p>where: <code>c_t</code> = character at position t, <code>N</code> = sequence window length (15 in this system).</p>
+      <p>During training, the model minimizes the cross-entropy loss between its predicted distribution and the true next character across the entire training corpus.</p>
 
-      <p>Ce procédé permet d'injecter une stochasticité contrôlée dans le modèle (plus la température T est élevée, plus le mot de passe généré est imprévisible et robuste face aux attaques par dictionnaire). Pour garantir la sécurité cryptographique, nous avons implémenté le module <code>secrets</code> de Python pour le tirage aléatoire sur le vecteur de probabilité de sortie (CSPRNG).</p>
+      <h4 class="subsection-title">2.2 One-Hot Encoding</h4>
+      <p>Each character is represented as a one-hot vector of length |V| (the vocabulary size). If the vocabulary has 80 unique characters and the letter 'a' is at index 3, then:</p>
+      <pre><code>x_a = [0, 0, 0, 1, 0, 0, ..., 0]   (|V| dimensions)
+
+Input tensor shape:  X ∈ {0,1}^(N_samples × SEQ_LENGTH × |V|)
+Label tensor shape:  y ∈ {0,1}^(N_samples × |V|)</code></pre>
+      <p>For a sequence window of length 15 and a vocabulary of |V| characters, the input to the model for a single prediction is a binary matrix of shape (15, |V|).</p>
+
+      <h4 class="subsection-title">2.3 LSTM — Long Short-Term Memory</h4>
+      <p>The LSTM is the central learning component. Unlike a simple recurrent network, the LSTM maintains a cell state c_t and uses three gating mechanisms to control information flow:</p>
+      <div class="math-block">
+        Forget gate: f_t = σ(W_f · [h_{t-1}, x_t] + b_f)<br>
+        Input gate: i_t = σ(W_i · [h_{t-1}, x_t] + b_i)<br>
+        Candidate: C̃_t = tanh(W_C · [h_{t-1}, x_t] + b_C)<br>
+        Cell update: C_t = f_t ⊙ C_{t-1} + i_t ⊙ C̃_t<br>
+        Output gate: o_t = σ(W_o · [h_{t-1}, x_t] + b_o)<br>
+        Hidden state: h_t = o_t ⊙ tanh(C_t)
+      </div>
+      <p>Where σ is the sigmoid function, tanh is the hyperbolic tangent, and ⊙ denotes element-wise multiplication. The forget gate decides what to discard from cell state; the input gate decides what new information to store; the output gate controls what is passed to the next step.</p>
+      <p>This gating mechanism is what allows the LSTM to remember that after a digit like '4', special characters like '!' are statistically more likely in strong passwords — a long-range pattern a simple model cannot capture.</p>
+
+      <div class="page-break"></div>
+
+      <h4 class="subsection-title">2.4 Temperature Sampling</h4>
+      <p>After the model outputs a probability distribution over the vocabulary, temperature T controls the creativity/randomness of the final character selection. The temperature-adjusted sampling process is:</p>
+      <pre><code>Step 1 — Log scaling:    z_i = log(p_i + ε) / T       where ε = 1e-8
+Step 2 — Re-normalize:   q_i = exp(z_i) / Σ exp(z_j)  (softmax)
+Step 3 — Sample:         c* ~ Categorical(q)</code></pre>
+      <p>Effect of temperature on the output distribution:</p>
+      <ul>
+        <li><strong>T → 0 (e.g. 0.1)</strong> : Distribution sharpens to near-deterministic. The most likely character is almost always chosen. Output is predictable.</li>
+        <li><strong>T = 0.4 (default gen)</strong> : Slightly smoothed distribution. Strong characters are still preferred but alternatives remain possible.</li>
+        <li><strong>T = 0.5 (default pred)</strong> : Balanced creativity. Good mix of likely and slightly unlikely characters.</li>
+        <li><strong>T = 1.0</strong> : Distribution equals the raw model output. No modification.</li>
+        <li><strong>T &gt; 1.0 (e.g. 1.5)</strong> : Distribution flattens. Rare and unusual characters become much more likely. High novelty, lower coherence.</li>
+      </ul>
+      <p>The implementation in SGP.py uses T = 0.4 for final generation, producing passwords that follow learned patterns closely while still varying each run.</p>
+
+      <h4 class="subsection-title">2.5 Categorical Cross-Entropy Loss</h4>
+      <p>The model is trained to minimize categorical cross-entropy, which measures how well the predicted distribution matches the true one-hot label:</p>
+      <div class="math-block">L = - Σ_i  y_i · log(ŷ_i)</div>
+      <p>where: <code>y_i</code> = true label (1 for correct char, 0 otherwise), <code>ŷ_i</code> = predicted probability for character i, <code>Σ_i</code> = sum over all |V| characters in vocabulary.</p>
+      <p>The Adam optimizer adjusts all weight matrices W_f, W_i, W_C, W_o across both LSTM layers to minimize this loss over 30 training epochs.</p>
+
+      <h4 class="subsection-title">2.6 Password Entropy</h4>
+      <p>The security of a generated password can be estimated using Shannon entropy. For a password of length L drawn from a vocabulary of effective size |V|:</p>
+      <div class="math-block">H = L × log₂(|V|)</div>
+      <p>Example: L = 20 characters, |V| = 72 symbols. H = 20 × log₂(72) ≈ 20 × 6.17 ≈ 123.4 bits.</p>
+      <p>A password with H &gt; 100 bits is considered computationally infeasible to brute-force with current technology. REMAKA's default 20-character output achieves well above this threshold.</p>
+
+      <div class="page-break"></div>
+
+      <h3 class="section-title">3. Training Pipeline — generative_remaka-SGOP.py</h3>
+      <p>This script is executed once to train the model. After training completes, the weights and vocabulary mappings are saved to disk and the production script (SGP.py) uses them for all future generation without retraining.</p>
+      
+      <h4 class="subsection-title">3.1 Data Loading and Filtering</h4>
+      <pre><code>data = pd.read_csv('combined_passwords.csv')
+good_data = data[data['label'] == 1]['password'].astype(str).tolist()</code></pre>
+      <p>Only passwords labeled 1 (strong/good) are kept. The label column is assumed to be a binary quality classifier applied externally. These passwords form the entire training distribution — the model only learns patterns from high-quality examples.</p>
+      
+      <h4 class="subsection-title">3.2 Vocabulary Construction</h4>
+      <pre><code>text = ' '.join(good_data) + ' '
+chars = sorted(list(set(text)))
+char_to_num = dict((c, i) for i, c in enumerate(chars))
+num_to_char = dict((i, c) for i, c in enumerate(chars))</code></pre>
+      <p>The entire corpus is scanned to extract every unique character. These are sorted and assigned integer indices. Two dictionaries are created: one for encoding (char → int) and one for decoding (int → char) during generation.</p>
+      
+      <h4 class="subsection-title">3.3 Sequence Generation</h4>
+      <pre><code>seq_length = 15
+for i in range(0, len(text) - seq_length, 3):
+    sentences.append(text[i : i + seq_length])
+    next_chars.append(text[i + seq_length])</code></pre>
+      <p>A sliding window of length 15 moves across the corpus in steps of 3, creating overlapping (question, answer) pairs. The step size of 3 (rather than 1) reduces training time while keeping sufficient coverage. For a corpus of length C this yields approximately (C − 15) / 3 training samples.</p>
+
+      <h4 class="subsection-title">3.4 Tensor Encoding</h4>
+      <pre><code>X = np.zeros((len(sentences), seq_length, len(chars)), dtype=bool)
+y = np.zeros((len(sentences), len(chars)), dtype=bool)
+for i, sentence in enumerate(sentences):
+    for t, char in enumerate(sentence):
+        X[i, t, char_to_num[char]] = 1
+    y[i, char_to_num[next_chars[i]]] = 1</code></pre>
+      <p>X is a 3D boolean tensor (samples × 15 × |V|). For each sample, each of the 15 time-steps has exactly one position set to True — the index of that character in the vocabulary. y is a 2D tensor (samples × |V|) where exactly one position per row is True — the correct next character.</p>
+
+      <div class="page-break"></div>
+
+      <h4 class="subsection-title">3.5 Model Architecture</h4>
+      <pre><code>model = Sequential()
+model.add(Input(shape=(seq_length, len(chars))))
+model.add(LSTM(256, return_sequences=True))
+model.add(Dropout(0.2))
+model.add(LSTM(128))
+model.add(Dropout(0.2))
+model.add(Dense(len(chars), activation='softmax'))
+model.compile(loss='categorical_crossentropy', optimizer='adam')</code></pre>
+      <p>The architecture is a two-layer stacked LSTM. The first LSTM (256 units) uses return_sequences=True so that it outputs a hidden state at every time step — this feeds directly into the second LSTM. The second LSTM (128 units) only outputs its final state, which condenses the entire 15-character context into a 128-dimensional vector. Dropout layers after each LSTM prevent overfitting by randomly zeroing 20% of activations during training.</p>
+
+      <h4 class="subsection-title">3.6 Training</h4>
+      <pre><code>model.fit(X, y, batch_size=256, epochs=30)</code></pre>
+      <p>The model is trained for 30 full passes (epochs) over the dataset, processing 256 samples per gradient update. The Adam optimizer adjusts all trainable weights to reduce categorical cross-entropy loss. After training completes:</p>
+      <ul>
+        <li><code>char_to_num.pkl</code> — vocabulary encoding map</li>
+        <li><code>num_to_char.pkl</code> — vocabulary decoding map</li>
+        <li><code>good_data.pkl</code> — original password list for seeding</li>
+        <li><code>remaka-SGP.keras</code> — full model weights and architecture</li>
+      </ul>
+
+      <h3 class="section-title">4. Production System — SGP.py</h3>
+      <p>SGP.py is the clean, production-ready module. The model is loaded once using an LRU cache and reused for all subsequent calls, making it efficient for integration into web APIs or desktop applications.</p>
+
+      <h4 class="subsection-title">4.1 Lazy Model Loading</h4>
+      <pre><code>@lru_cache(maxsize=1)
+def _load_brain():
+    model = load_model(model_path)
+    char_to_num = pickle.load(...)
+    num_to_char = pickle.load(...)
+    good_data   = pickle.load(...)
+    return { "model": model, "char_to_num": char_to_num, "num_to_char": num_to_char, "good_data": good_data, "chars_len": chars_len }</code></pre>
+      <p>The <code>@lru_cache</code> decorator ensures the model and vocabulary are loaded from disk only on the first call. Every subsequent call reuses the cached objects in memory, eliminating the significant startup cost of loading a Keras model on each generation request.</p>
+
+      <div class="page-break"></div>
+
+      <h4 class="subsection-title">4.2 Single Character Prediction</h4>
+      <pre><code>def predict_next_char(current_text, temperature=0.5):
+    x_pred = np.zeros((1, SEQ_LENGTH, brain['chars_len']))
+    for t, char in enumerate(current_text[:SEQ_LENGTH]):
+        if char in brain['char_to_num']:
+            x_pred[0, t, brain['char_to_num'][char]] = 1
+    prediction = brain['model'].predict(x_pred, verbose=0)[0]
+    prediction = np.log(prediction + 1e-8) / temperature
+    exp_preds  = np.exp(prediction)
+    prediction = exp_preds / np.sum(exp_preds)
+    next_index = np.random.choice(len(prediction), p=prediction)
+    return brain['num_to_char'][next_index]</code></pre>
+      <p>This function takes the current 15-character window, encodes it as a one-hot matrix, runs it through the model, applies temperature scaling, and samples the next character. A threading Lock (<code>_predict_lock</code>) ensures thread safety when this function is called concurrently from multiple requests.</p>
+
+      <h4 class="subsection-title">4.3 Full Password Generation</h4>
+      <pre><code>def generate_ai_password(length=20, temperature=0.4):
+    length      = max(8, min(int(length), 64))
+    temperature = max(0.1, min(float(temperature), 1.5))
+    current_text = random.choice(brain['good_data'])[:SEQ_LENGTH].ljust(SEQ_LENGTH)
+    password = ''
+    while len(password) &lt; length:
+        next_char    = predict_next_char(current_text, temperature)
+        current_text = current_text[1:] + next_char
+        if next_char != ' ':
+            password += next_char
+    return password[:length]</code></pre>
+      <p>Generation begins by seeding the 15-character window with the start of a randomly chosen training password. The model then autoregressively predicts one character at a time. Each prediction shifts the window forward by one position, so the model always has a fresh 15-character context. Spaces are excluded from the output (passwords should contain no spaces). Input validation clamps length to [8, 64] and temperature to [0.1, 1.5].</p>
+
+      <h4 class="subsection-title">4.4 Autoregressive Generation Diagram</h4>
+      <pre><code>Step 0 — Seed       Window: [ P @ s s w 0 r d ! x Y 2 _ _ _ ]  (padded to 15)
+Step 1 — Predict    Model outputs: P(next char | window)  →  samples 'k'
+Step 2 — Slide      Window: [ @ s s w 0 r d ! x Y 2 _ _ _ k ]  (shift left 1)
+Step 3 — Predict    Model outputs new distribution  →  samples '7'
+... repeat          Continue until password reaches desired length
+Final output        Concatenated non-space characters, truncated to length</code></pre>
+
+      <div class="page-break"></div>
+
+      <h3 class="section-title">5. Why This Produces Memorable Passwords</h3>
+      <p>The key distinction between REMAKA and a random generator is that REMAKA has learned the conditional structure of strong passwords. Consider two 12-character outputs:</p>
+      <ul>
+        <li><strong>Random generator</strong> : <code>xK9!mQ2#rL7$</code> — no internal logic, pure entropy</li>
+        <li><strong>REMAKA output</strong> : <code>Blue4Sky!2x9</code> — follows a learned capitalization-word-number-symbol pattern</li>
+      </ul>
+      <p>Both have high entropy. But the REMAKA password follows patterns that humans naturally encode in memory: a word, a number, a symbol cluster. The LSTM has learned that strong passwords tend to follow such patterns — not because it was told to, but because those patterns dominate the training data.</p>
+
+      <h4 class="subsection-title">5.1 What the Model Actually Learns</h4>
+      <ul>
+        <li><strong>Capitalization patterns</strong> — that uppercase letters tend to appear at the start of word-like segments</li>
+        <li><strong>Symbol placement</strong> — that special characters like !, @, # cluster at the end or after digits</li>
+        <li><strong>Digit grouping</strong> — that numbers tend to appear in clusters of 2–4 rather than scattered</li>
+        <li><strong>Character transitions</strong> — that 'a' is rarely followed by 'q' but often by 'r', 'n', or 't'</li>
+        <li><strong>Length distribution</strong> — that strong passwords in the training set had typical structural lengths</li>
+      </ul>
+
+      <h4 class="subsection-title">5.2 Security Properties</h4>
+      <p>Even though REMAKA passwords are more structured than pure random, they remain secure because:</p>
+      <ul>
+        <li>The seed password is chosen randomly from thousands of training examples</li>
+        <li>Temperature introduces controlled randomness at every generation step</li>
+        <li>The model's internal state is non-deterministic due to stochastic sampling</li>
+        <li>An attacker cannot reconstruct the model or training data from the output alone</li>
+        <li>Entropy remains high (&gt;100 bits for 20-character output over a typical vocabulary)</li>
+      </ul>
+
+      <div class="page-break"></div>
+
+      <h3 class="section-title">6.1 Summary of Bugs Fixed</h3>
+      <ul>
+        <li><code>np.zeros((len(sentences)), ...)</code> : Wrong parentheses made it a 1D array. Fixed to <code>np.zeros((len(sentences), seq_length, len(chars)))</code></li>
+        <li><code>for i,sentence in in enumerate</code> : Double 'in' keyword. Fixed to: <code>for i, sentence in enumerate(...)</code></li>
+        <li><code>x[i, ...]</code> (lowercase x) : Variable name mismatch. Fixed to <code>X</code> (uppercase) to match declaration</li>
+        <li><code>next_chars[i + seq_length]</code> : Wrong indexing. Fixed to <code>next_chars[i]</code> (already offset during construction)</li>
+        <li><code>model.fit(X,y batch_size=256)</code> : Missing comma before batch_size. Fixed.</li>
+        <li><code>current_text predict_next_char(...)</code> : Missing assignment operator. Fixed to: <code>next_char = predict_next_char(...)</code></li>
+        <li><code>if next_char == ' '</code> (no colon) : Missing colon on if statement. Fixed.</li>
+        <li><code>if next_char != ' '</code> (no colon) : Missing colon on if statement. Fixed.</li>
+        <li><code>' for i in range(10)'</code> (indent) : Extra leading space. Fixed.</li>
+        <li><code>chars_to_num.pkl</code> filename : Inconsistent filename. Standardized to <code>char_to_num.pkl</code> to match SGP.py</li>
+      </ul>
+
+      <h3 class="section-title">7. System Architecture Summary</h3>
+      <table>
+        <tbody>
+          <tr><td>Model type</td><td>Stacked LSTM (character-level language model)</td></tr>
+          <tr><td>Layer 1</td><td>LSTM — 256 units, return_sequences=True</td></tr>
+          <tr><td>Layer 2</td><td>LSTM — 128 units</td></tr>
+          <tr><td>Regularization</td><td>Dropout 0.2 after each LSTM layer</td></tr>
+          <tr><td>Output layer</td><td>Dense — |V| units, softmax activation</td></tr>
+          <tr><td>Loss function</td><td>Categorical cross-entropy</td></tr>
+          <tr><td>Optimizer</td><td>Adam</td></tr>
+          <tr><td>Sequence window</td><td>15 characters</td></tr>
+          <tr><td>Training epochs</td><td>30</td></tr>
+          <tr><td>Batch size</td><td>256</td></tr>
+          <tr><td>Default output length</td><td>20 characters</td></tr>
+          <tr><td>Default temperature</td><td>0.4 (generation), 0.5 (single prediction)</td></tr>
+          <tr><td>Temperature range</td><td>0.1 — 1.5 (clamped)</td></tr>
+          <tr><td>Length range</td><td>8 — 64 characters (clamped)</td></tr>
+          <tr><td>Thread safety</td><td>Yes — threading.Lock on model.predict()</td></tr>
+          <tr><td>Model loading</td><td>Lazy, cached via @lru_cache(maxsize=1)</td></tr>
+        </tbody>
+      </table>
+
+      <h4 class="subsection-title">7.1 Data Flow</h4>
+      <ol>
+        <li><strong>Training input</strong> : combined_passwords.csv — labeled password dataset</li>
+        <li><strong>Filter</strong> : Keep only label == 1 (good passwords)</li>
+        <li><strong>Encode</strong> : Characters → one-hot integer indices</li>
+        <li><strong>Sequence pairs</strong> : Sliding window → (15-char input, 1-char label)</li>
+        <li><strong>Train LSTM</strong> : Minimize cross-entropy over 30 epochs</li>
+        <li><strong>Save</strong> : .keras weights + .pkl vocabulary files</li>
+        <li><strong>Load (production)</strong> : SGP.py loads saved artifacts once via lru_cache</li>
+        <li><strong>Generate</strong> : Random seed → autoregressive prediction loop → password</li>
+      </ol>
     </div>
 
     <div class="page-break"></div>
@@ -976,12 +1217,8 @@ jobs:
     <div class="chapter">
       <h2 class="chapter-title">Bibliographie et Références Académiques</h2>
       <ol style="margin-left: 20px;">
-        <li style="margin-bottom: 10px;">**Gamma, E., Helm, R., Johnson, R., &amp; Vlissides, J. (1994).** *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley. (Référence pour le pattern MVC et l'architecture logicielle).</li>
-        <li style="margin-bottom: 10px;">**Codd, E. F. (1970).** *A Relational Model of Data for Large Shared Data Banks*. Communications of the ACM, 13(6), 377-387. (Fondements théoriques pour les preuves de normalisation 1NF, 2NF, 3NF).</li>
-        <li style="margin-bottom: 10px;">**Hochreiter, S., &amp; Schmidhuber, J. (1997).** *Long Short-Term Memory*. Neural Computation, 9(8), 1735-1780. (Publication de référence pour la structure neuronale récurrente LSTM utilisée dans le module REMAKA).</li>
-        <li style="margin-bottom: 10px;">**Resig, J., &amp; Bibeault, B. (2012).** *Secrets of the JavaScript Ninja*. Manning Publications. (Techniques d'optimisation d'exécution de code JavaScript côté client et serveur).</li>
         <li style="margin-bottom: 10px;">**Moroccan Law 09-08.** *Droit d'accès aux données personnelles et protection de la vie privée au Maroc*. Secrétariat Général du Gouvernement.</li>
-        <li style="margin-bottom: 10px;">**NIST Special Publication 800-90A.** *Recommendation for Random Number Generation Using Deterministic Random Bit Generators*. National Institute of Standards and Technology. (Base de conception cryptographique pour le module d'échantillonnage secrets/CSPRNG).</li>
+        
       </ol>
     </div>
 
