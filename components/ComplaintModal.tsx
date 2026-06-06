@@ -23,6 +23,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
   const [consent, setConsent] = useState(false);
   const [refNumber, setRefNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [pdfBase64, setPdfBase64] = useState('');
 
@@ -79,6 +80,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
     if (!consent || !userEmail) return;
 
     setSubmitting(true);
+    setSubmitError(null);
 
     try {
       // 1. Convert files to base64
@@ -133,7 +135,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
       }
     } catch (err: any) {
       console.error(err);
-      alert(err.message || (lang === 'ar' ? "حدث خطأ أثناء إرسال الشكاية. يرجى المحاولة مرة أخرى." : "Une erreur est survenue lors de la soumission de la plainte. Veuillez réessayer."));
+      setSubmitError(err.message || (lang === 'ar' ? "حدث خطأ أثناء إرسال الشكاية. يرجى المحاولة مرة أخرى." : "Une erreur est survenue lors de la soumission de la plainte. Veuillez réessayer."));
       setSubmitting(false);
     }
   };
@@ -168,6 +170,7 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
     setConsent(false);
     setRefNumber('');
     setPdfBase64('');
+    setSubmitError(null);
     onClose();
   };
 
@@ -455,6 +458,15 @@ export default function ComplaintModal({ isOpen, onClose, lang, userEmail }: Com
                   </label>
                 </div>
               </div>
+
+              {submitError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm mt-4 font-medium flex items-start gap-2">
+                  <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>{submitError}</span>
+                </div>
+              )}
 
               <div className="flex justify-between pt-4 border-t border-gov-surface-border mt-6">
                 <button 

@@ -76,10 +76,32 @@ export async function POST(request: Request) {
       let detail = errorText;
       try {
         const parsed = JSON.parse(errorText);
-        detail = JSON.stringify(parsed?.detail ?? parsed, null, 2);
+        if (response.status === 422 && Array.isArray(parsed?.detail)) {
+          const messages = parsed.detail.map((err: any) => {
+            const field = err.loc && err.loc.length > 1 ? err.loc[err.loc.length - 1] : 'Champ';
+            const fieldNames: Record<string, string> = {
+              "description": "La description",
+              "cin": "Le numéro CIN",
+              "phone": "Le numéro de téléphone",
+              "fullName": "Le nom complet",
+              "subject": "Le sujet"
+            };
+            const fieldName = fieldNames[field] || field;
+            if (err.type === "string_too_short" && err.ctx?.min_length) {
+              return `${fieldName} doit contenir au moins ${err.ctx.min_length} caractères.`;
+            }
+            if (err.type === "string_too_long" && err.ctx?.max_length) {
+              return `${fieldName} ne doit pas dépasser ${err.ctx.max_length} caractères.`;
+            }
+            return `${fieldName}: ${err.msg}`;
+          });
+          detail = messages.join(" | ");
+        } else {
+          detail = typeof parsed?.detail === "string" ? parsed.detail : JSON.stringify(parsed?.detail ?? parsed, null, 2);
+        }
       } catch {}
       return NextResponse.json(
-        { success: false, error: `Validation error (${response.status}): ${detail}` },
+        { success: false, error: detail },
         { status: response.status }
       );
     }
