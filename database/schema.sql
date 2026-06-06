@@ -2,8 +2,8 @@
 -- E-CITIZEN PORTAL DB SCHEMA (3NF NORMALIZED)
 -- ============================================================
 
-CREATE DATABASE IF NOT EXISTS ecitizen_db;
-USE ecitizen_db;
+
+USE defaultdb ;
 
 -- 1. Complaint Categories Lookup Table
 CREATE TABLE IF NOT EXISTS complaint_types (
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('superadmin', 'admin', 'agent') DEFAULT 'agent',
+    role ENUM('admin', 'agent') DEFAULT 'agent',
     family_name VARCHAR(255) NULL,
     is_active TINYINT(1) DEFAULT 1,
     last_login_at TIMESTAMP NULL,
@@ -83,14 +83,6 @@ CREATE TABLE IF NOT EXISTS complaint_status_history (
     FOREIGN KEY (changed_by_user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
--- 7. Newsletter Subscribers Table
-CREATE TABLE IF NOT EXISTS newsletter_subscribers (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    status ENUM('active', 'unsubscribed') DEFAULT 'active',
-    subscribed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    unsubscribed_at TIMESTAMP NULL
-);
 
 -- 8. Daily Pre-aggregated Analytics Snapshots
 CREATE TABLE IF NOT EXISTS platform_analytics_daily (
