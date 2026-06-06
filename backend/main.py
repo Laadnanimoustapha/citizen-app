@@ -221,6 +221,11 @@ class GoogleVerifyRequest(BaseModel):
     role: str = Field("citizen", pattern="^(citizen|admin)$")
     code: str = Field(..., min_length=4, max_length=12)
 
+class GoogleBypassRequest(BaseModel):
+    fullName: str = Field(..., min_length=2, max_length=200)
+    email: EmailStr
+    role: str = Field("citizen", pattern="^(citizen|admin)$")
+
 class LoginResponse(BaseModel):
     success: bool
     full_name: str
@@ -412,6 +417,21 @@ def verify_google_code(req: GoogleVerifyRequest):
 
     create_user_if_missing(full_name, email, secrets.token_urlsafe(48), role)
     delete_verification_code("google", email)
+
+    return LoginResponse(
+        success=True,
+        full_name=full_name,
+        email=email,
+        role=role
+    )
+
+@app.post("/auth/google/bypass", dependencies=[Depends(require_admin_token)], response_model=LoginResponse)
+def google_bypass(req: GoogleBypassRequest):
+    email = req.email.lower().strip()
+    full_name = req.fullName.strip()
+    role = "admin" if req.role == "admin" else "citizen"
+
+    create_user_if_missing(full_name, email, secrets.token_urlsafe(48), role)
 
     return LoginResponse(
         success=True,
