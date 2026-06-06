@@ -36,8 +36,6 @@ All technical data provided below is verified directly from the production codeb
 ### Backend (FastAPI Core API - Deployed on Hugging Face Spaces)
 - Framework: FastAPI with Uvicorn (ASGI, Python 3.10+)
 - DB Connector: mysql-connector-python
-- AI/ML: TensorFlow + Keras (LSTM model for password generation)
-- Data Processing: pandas, numpy
 - Auth Security: bcrypt password hashing, X-Admin-Token header verification
 - Config: python-dotenv for secret management
 
@@ -85,7 +83,6 @@ Authentication:
 - POST /api/auth/login: Proxies to FastAPI, sets HMAC-SHA256 signed session cookie
 - GET /api/auth/google + callback: OAuth 2.0 Authorization Code Flow with CSRF state token
 - POST /api/auth/register/request-code: Sends 6-digit OTP
-- POST /api/auth/password/generate: Proxies to FastAPI SGP.py LSTM inference
 
 Complaints:
 - POST /api/complaints/submit: Receives form data, forwards to FastAPI, triggers PDF + email
@@ -112,13 +109,6 @@ Admin:
   - Complaint tracking cached for 120 seconds (key: complaint:{ref})
   - Admin stats cached for 60 seconds (key: admin:stats)
   - Cache invalidated atomically on submission and status update
-- SGP.py (85 lines): AI password generator
-  - Architecture: 2-layer stacked LSTM (256 + 128 units), 20% Dropout, Dense softmax (77 classes)
-  - Parameters: 1,647,209 total
-  - Dataset: 206,984 passwords from combined_passwords.csv (label=1, strong memorable passwords)
-  - Pattern: Adjective + Noun + 3-4 Digits + Special Character (e.g., "SpicySword3917^")
-  - Training: 30 epochs, batch 256, Adam optimizer, T4 GPU
-  - Model loading: @lru_cache(maxsize=1) for single-load efficiency
 
 ---
 
@@ -160,7 +150,6 @@ Admin:
 1. Email/Password: Client -> POST /api/auth/login -> FastAPI bcrypt verification -> session cookie
 2. Google OAuth 2.0: Google Consent -> Authorization Code -> Token Exchange -> Profile fetch -> OTP email -> Verification -> session cookie
 3. Citizen Registration: OTP sent to email -> FastAPI creates user -> OTP verified -> session cookie
-4. AI Password: POST /api/auth/password/generate -> FastAPI -> SGP.py LSTM inference -> password string
 
 ### Admin Authentication
 - Server-side: X-Admin-Token header vs HF_ADMIN_TOKEN env var (secrets.compare_digest)
@@ -236,22 +225,6 @@ Admin:
 
 ---
 
-## SECTION 10: AI PASSWORD GENERATOR (SGP-LSTM)
-
-- Module: backend/SGP.py (85 lines)
-- Model Name: SGP-LSTM-1M (Secure Generative Password - LSTM, ~1.6M Parameters)
-- Purpose: Generate strong, memorable passwords by learning patterns from real high-quality passwords
-- Architecture: Character-level RNN with 2 stacked LSTM layers (256 + 128 units), 20% Dropout, Dense softmax output (77 character classes)
-- Parameters: 1,647,209 total (549,069 trainable, 1,098,140 optimizer state)
-- Dataset: 206,984 passwords from combined_passwords.csv filtered to strong/memorable label
-- Pattern Learned: Adjective + Noun + 3-4 Digits + Special Character (e.g., "DeafCable8673=", "FastNinja1091~")
-- Training: 30 epochs, batch size 256, Adam optimizer, Categorical Cross-Entropy loss, T4 GPU (~12 minutes)
-- Model Loading: @lru_cache(maxsize=1) - model loaded from disk only once, reused for all requests
-- Integration: AI button on registration form -> POST /api/auth/password/generate -> FastAPI -> SGP.py inference -> single password string returned (~1-2s)
-- Known Limitations: Outputs are not real dictionary words, no uniqueness guarantee across calls, sequential character prediction
-
----
-
 ## PRESENTATION OUTPUT REQUIREMENTS
 
 Generate content for exactly 15 slides. For every slide produce all four of the following sections without exception:
@@ -274,7 +247,7 @@ Generate content for exactly 15 slides. For every slide produce all four of the 
 
 2. Context and Problem Statement (E-government landscape in Morocco, Decret 2-19-1086, the gap in unified citizen complaint management, project motivation)
 
-3. Functional Scope and Key Features (3-step complaint submission stepper, real-time tracking with timeline, bilingual FR/AR support, admin dashboard, official PDF generation, email notifications, AI password generation)
+3. Functional Scope and Key Features (3-step complaint submission stepper, real-time tracking with timeline, bilingual FR/AR support, admin dashboard, official PDF generation, email notifications)
 
 4. System Architecture (Architecture diagram: Citizen Browser <-> Vercel Next.js BFF [DDoS protection, Edge Network] <-> Hugging Face FastAPI Core API <-> Aiven MySQL + Supabase Storage + Upstash Redis [Query Cache, TTL-based] + Gmail SMTP. Highlight the BFF pattern, data flow, and the Redis caching role)
 
@@ -284,13 +257,13 @@ Generate content for exactly 15 slides. For every slide produce all four of the 
 
 7. Complaint Submission Flow (Sequence diagram: 3-step stepper -> client validation -> FastAPI submission -> MySQL write -> Supabase upload -> QR code fetch -> PDF generation with Amiri font -> Nodemailer email dispatch. Highlight the synchronous cascade timeout problem on Vercel 10s limit)
 
-8. Authentication and Session Management (Architecture diagram: Email/Password flow, Google OAuth 2.0 Authorization Code Flow with OTP step, citizen registration with OTP, AI password generation. HMAC-SHA256 token structure, httpOnly cookie, crypto.timingSafeEqual, 7-day TTL)
+8. Authentication and Session Management (Architecture diagram: Email/Password flow, Google OAuth 2.0 Authorization Code Flow with OTP step, citizen registration with OTP. HMAC-SHA256 token structure, httpOnly cookie, crypto.timingSafeEqual, 7-day TTL)
 
 9. Security Audit - BOLA/IDOR Vulnerability (Attack diagram: sequential enumeration of CIT-2026-XXXX (9,999 combinations), unauthenticated access to PII. OWASP API Security Top 10 2021 - API1: Broken Object Level Authorization classification. Show the impact: full_name, CIN, phone, email, description exposed)
 
 10. BOLA/IDOR Remediation (Before/after code comparison: unauthenticated route vs getCitizenSessionEmail() + email comparison. Show "*** Confidentiel ***" PII masking. Show PDF download endpoint requiring email or CIN verification in POST body)
 
-11. Security Audit - AI/Pickle Risks and SGP Password Generator (Attack diagram: pickle.load() -> arbitrary code execution path. Mersenne Twister entropy analysis vs OS CSPRNG (secrets module). Present the SGP-LSTM model: architecture diagram, dataset stats 206k passwords, pattern output examples)
+11. Security Audit - Pickle Deserialization Risk (Attack diagram: pickle.load() -> arbitrary code execution path. Show remediation: migrate to model.save + load_model for safe Keras serialization.)
 
 12. Database Audit - Normalization Violations (Current 3-table schema vs target 9-table schema. Violation table: 1NF (PII duplication), 2NF (partial dependencies), missing status history, missing resolution_details in schema. Show impact on data integrity and scalability)
 
@@ -307,16 +280,13 @@ Generate content for exactly 15 slides. For every slide produce all four of the 
 - Language: English only, throughout all output sections without exception
 - No emojis, no decorative symbols, no markdown icons
 - All technical terms must be spelled out on first use with the abbreviation in parentheses
-- Exact terms required: BFF (Backend-For-Frontend), CSPRNG (Cryptographically Secure Pseudo-Random Number Generator), BOLA/IDOR (Broken Object Level Authorization / Insecure Direct Object Reference), HMAC-SHA256 (Hash-based Message Authentication Code), AES-256-GCM (Advanced Encryption Standard, 256-bit key, Galois/Counter Mode), OAuth 2.0 (Open Authorization), OTP (One-Time Password), LSTM (Long Short-Term Memory), RTL (Right-To-Left), ERD (Entity Relationship Diagram), TTL (Time-To-Live), PII (Personally Identifiable Information)
+- Exact terms required: BFF (Backend-For-Frontend), CSPRNG (Cryptographically Secure Pseudo-Random Number Generator), BOLA/IDOR (Broken Object Level Authorization / Insecure Direct Object Reference), HMAC-SHA256 (Hash-based Message Authentication Code), AES-256-GCM (Advanced Encryption Standard, 256-bit key, Galois/Counter Mode), OAuth 2.0 (Open Authorization), OTP (One-Time Password), RTL (Right-To-Left), ERD (Entity Relationship Diagram), TTL (Time-To-Live), PII (Personally Identifiable Information)
 - Speaker notes must preemptively address these jury questions:
   - Why Next.js App Router instead of Nuxt.js or SvelteKit?
   - Why FastAPI over Django REST Framework?
   - How does HMAC-SHA256 session management compare to JWT?
   - What is the formal OWASP classification of the BOLA vulnerability?
   - What normal forms does the current schema violate and why?
-  - What is the entropy difference between random.choice() and secrets.choice()?
-  - Why Supabase Storage instead of direct AWS S3?
   - Why use Redis as a query cache rather than a rate limiter?
   - What does Vercel's DDoS protection actually do at the edge level?
-  - What are the risks of pickle deserialization beyond code injection?
 - Each speaker note block should demonstrate mastery of underlying computer science theory, not just project implementation details

@@ -129,14 +129,6 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
 
-class PasswordGenerateRequest(BaseModel):
-    length: int = Field(20, ge=8, le=128)
-    temperature: float = Field(0.4, ge=0.0, le=1.0)
-
-class PasswordGenerateResponse(BaseModel):
-    success: bool
-    password: str
-
 class LoginResponse(BaseModel):
     success: bool
     full_name: str
@@ -182,23 +174,6 @@ def welcom():
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
-
-@app.post("/auth/password/generate", response_model=PasswordGenerateResponse)
-def generate_password(req: PasswordGenerateRequest):
-    try:
-        from SGP import generate_ai_password
-
-        password = generate_ai_password(
-            length=req.length,
-            temperature=req.temperature,
-        )
-        return PasswordGenerateResponse(success=True, password=password)
-    except Exception as e:
-        print(f"AI password generation failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="AI password generation failed"
-        )
 
 @app.post("/auth/login", response_model=LoginResponse)
 def login(req: LoginRequest):
