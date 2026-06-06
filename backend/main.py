@@ -7,6 +7,7 @@ import httpx
 import hashlib
 import smtplib
 import html
+import mimetypes
 from email.message import EmailMessage
 from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, status, Request, Depends
@@ -22,8 +23,13 @@ load_dotenv()
 
 app = FastAPI(title="E-Citizen Backend API")
 
-# CORS: restrict to the known production origin.
-# DO NOT use allow_origins=["*"] with allow_credentials=True.
+@app.on_event("startup")
+def startup_db_patch():
+    try:
+        execute_query("ALTER TABLE users MODIFY COLUMN role ENUM('superadmin', 'admin', 'agent', 'citizen') DEFAULT 'citizen'")
+    except Exception as e:
+        print(f"DB patch note: {e}")
+
 ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get("ALLOWED_ORIGINS", "https://citizen-app-three.vercel.app").split(",")
@@ -41,14 +47,10 @@ app.add_middleware(
 ALLOWED_FILE_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 
-# ---------------------------------------------------------------------------
-# Redis Cache Helpers (Upstash REST API)
-# Cache TTLs (seconds)
-# ---------------------------------------------------------------------------
-CACHE_TTL_COMPLAINT = 120   # complaint tracking record: 2 minutes
-CACHE_TTL_STATS     = 60    # admin stats tile: 1 minute
-CACHE_TTL_LIST      = 30    # admin complaints list: 30 seconds
-CACHE_TTL_VERIFY    = 600   # verification codes: 10 minutes
+CACHE_TTL_COMPLAINT = 120
+CACHE_TTL_STATS     = 60
+CACHE_TTL_LIST      = 30
+CACHE_TTL_VERIFY    = 600
 
 def _redis_headers() -> dict:
     token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
@@ -58,7 +60,6 @@ def _redis_base() -> str:
     return os.environ.get("UPSTASH_REDIS_REST_URL", "")
 
 def cache_get(key: str) -> Optional[str]:
-    """Return cached value string or None if missing / Redis unavailable."""
     base = _redis_base()
     if not base:
         return None
@@ -67,13 +68,12 @@ def cache_get(key: str) -> Optional[str]:
         resp = httpx.get(f"{base}/GET/{encoded_key}", headers=_redis_headers(), timeout=2)
         if resp.status_code == 200:
             result = resp.json().get("result")
-            return result  # None if key does not exist
+            return result
     except Exception as e:
         print(f"Redis cache_get error: {e}")
     return None
 
 def cache_set(key: str, value: str, ttl: int) -> None:
-    """Store a string value with an expiry (seconds). Fire-and-forget."""
     base = _redis_base()
     if not base:
         return
@@ -85,7 +85,6 @@ def cache_set(key: str, value: str, ttl: int) -> None:
         print(f"Redis cache_set error: {e}")
 
 def cache_delete(*keys: str) -> None:
-    """Invalidate one or more cache keys."""
     base = _redis_base()
     if not base:
         return
@@ -95,7 +94,6 @@ def cache_delete(*keys: str) -> None:
             httpx.get(f"{base}/DEL/{encoded_key}", headers=_redis_headers(), timeout=2)
         except Exception as e:
             print(f"Redis cache_delete error ({key}): {e}")
-# ---------------------------------------------------------------------------
 
 def hash_code(code: str) -> str:
     return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
@@ -164,14 +162,12 @@ def create_user_if_missing(full_name: str, email: str, password: str, role: str 
     execute_query(insert_query, (full_name, email, password_hash, role))
 
 def get_admin_token() -> str:
-    """Returns the required admin token from env. Raises at startup if missing."""
     token = os.environ.get("HF_ADMIN_TOKEN")
     if not token:
         raise RuntimeError("HF_ADMIN_TOKEN environment variable is not set.")
     return token
 
 def require_admin_token(request: Request):
-    """FastAPI dependency: rejects requests without the correct X-Admin-Token header."""
     expected = os.environ.get("HF_ADMIN_TOKEN", "")
     if not expected:
         raise HTTPException(status_code=500, detail="Server misconfiguration")
@@ -180,7 +176,6 @@ def require_admin_token(request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 def validate_attachment(f) -> None:
-    """Validates file extension and decoded size. Raises HTTPException on failure."""
     import os as _os
     ext = _os.path.splitext(f.name)[1].lower()
     if ext not in ALLOWED_FILE_EXTENSIONS:
@@ -195,7 +190,7 @@ def validate_attachment(f) -> None:
     if len(raw) > MAX_FILE_SIZE_BYTES:
         raise HTTPException(status_code=400, detail=f"File '{f.name}' exceeds the 5 MB limit.")
 
-# Pydantic Schemas
+# Schemas
 class LoginRequest(BaseModel):
     email: str
     password: str
@@ -286,7 +281,6 @@ def login(req: LoginRequest):
     user = result[0]
     db_hash = user["password_hash"]
 
-    # Only bcrypt verification — no plaintext comparison, no backdoors
     is_valid = False
     try:
         if bcrypt.checkpw(req.password.encode("utf-8"), db_hash.encode("utf-8")):
@@ -428,131 +422,99 @@ def verify_google_code(req: GoogleVerifyRequest):
 
 @app.post("/complaints/submit", response_model=ComplaintSubmitResponse)
 def submit_complaint(req: ComplaintSubmitRequest, request: Request):
-    # No more rate limiting block — Redis is now used for query caching.
-
-    # 1. Resolve reference number
     reference_number = None
     if req.referenceNumber:
-        # Validate uniqueness of pre-generated reference number
         check_query = "SELECT id FROM complaints WHERE reference_number = %s"
-        coll = execute_query(check_query, (req.referenceNumber,), is_select=True)
-        if coll:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Reference number already exists"
-            )
+        if execute_query(check_query, (req.referenceNumber,), is_select=True):
+            raise HTTPException(status_code=400, detail="Reference number already exists")
         reference_number = req.referenceNumber
     else:
-        # Generate on the backend
         for _ in range(10):
             rand_val = str(secrets.randbelow(9000) + 1000)
             candidate_ref = f"CIT-2026-{rand_val}"
-            
-            # Check collision
-            check_query = "SELECT id FROM complaints WHERE reference_number = %s"
-            coll = execute_query(check_query, (candidate_ref,), is_select=True)
-            if not coll:
+            if not execute_query("SELECT id FROM complaints WHERE reference_number = %s", (candidate_ref,), is_select=True):
                 reference_number = candidate_ref
                 break
-                
         if not reference_number:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to generate a unique reference number"
-            )
+            raise HTTPException(status_code=500, detail="Failed to generate a unique reference number")
 
-        
-    # 2. Insert complaint record into Aiven MySQL
+    citizen = execute_query("SELECT id FROM citizens WHERE cin = %s OR email = %s", (req.cin, req.email), is_select=True)
+    if citizen:
+        citizen_id = citizen[0]['id']
+    else:
+        try:
+            citizen_id = execute_query(
+                "INSERT INTO citizens (full_name, cin, phone, email) VALUES (%s, %s, %s, %s)",
+                (req.fullName, req.cin, req.phone, req.email)
+            )
+        except Exception as e:
+            print(f"Failed to create citizen: {e}")
+            raise HTTPException(status_code=500, detail="Failed to record citizen data.")
+
+    ctype = execute_query("SELECT id FROM complaint_types WHERE slug = %s", (req.subject,), is_select=True)
+    if ctype:
+        complaint_type_id = ctype[0]['id']
+    else:
+        label = req.compType if req.compType else req.subject
+        complaint_type_id = execute_query(
+            "INSERT INTO complaint_types (label_fr, label_ar, slug) VALUES (%s, %s, %s)",
+            (label, label, req.subject)
+        )
+
     insert_query = """
         INSERT INTO complaints (
-            reference_number, full_name, cin, phone, email, 
-            complaint_type, subject, description, status
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            reference_number, citizen_id, complaint_type_id, description, status
+        ) VALUES (%s, %s, %s, %s, %s)
     """
-    params = (
-        reference_number,
-        req.fullName,
-        req.cin,
-        req.phone,
-        req.email,
-        req.compType,
-        req.subject,
-        req.description,
-        "submitted"
-    )
-    
     try:
-        complaint_id = execute_query(insert_query, params)
+        complaint_id = execute_query(insert_query, (reference_number, citizen_id, complaint_type_id, req.description, "submitted"))
     except Exception as e:
         print(f"Database insertion failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to record complaint. Please try again."
-        )
-        
-    # 3. Upload frontend-generated PDF receipt if sent
-    if req.pdf:
-        validate_attachment(req.pdf)
-        try:
-            pdf_url = upload_base64_file(req.pdf.base64, req.pdf.name, folder="receipts")
-            attach_query = """
-                INSERT INTO complaint_attachments (complaint_id, file_name, file_url)
-                VALUES (%s, %s, %s)
-            """
-            execute_query(attach_query, (complaint_id, req.pdf.name, pdf_url))
-        except HTTPException:
-            raise
-        except Exception as e:
-            print(f"Failed to upload PDF receipt: {e}")
+        raise HTTPException(status_code=500, detail="Failed to record complaint.")
 
-    # 4. Upload other attachments
-    for f in req.files:
+    def save_attachment(f, folder, is_pdf=False):
         validate_attachment(f)
         try:
-            file_url = upload_base64_file(f.base64, f.name, folder="attachments")
-            attach_query = """
-                INSERT INTO complaint_attachments (complaint_id, file_name, file_url)
-                VALUES (%s, %s, %s)
-            """
-            execute_query(attach_query, (complaint_id, f.name, file_url))
-        except HTTPException:
-            raise
+            url = upload_base64_file(f.base64, f.name, folder=folder)
+            raw = base64.b64decode(f.base64, validate=False)
+            size = len(raw)
+            mime = "application/pdf" if is_pdf else (mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+            execute_query(
+                "INSERT INTO complaint_attachments (complaint_id, original_filename, storage_url, file_size_bytes, mime_type) VALUES (%s, %s, %s, %s, %s)",
+                (complaint_id, f.name, url, size, mime)
+            )
         except Exception as e:
-            print(f"Failed to upload attachment {f.name}: {e}")
-            
-    cache_delete(f"complaint:{reference_number}", "admin:stats")
+            print(f"Failed to upload {f.name}: {e}")
 
-    return ComplaintSubmitResponse(
-        success=True,
-        reference_number=reference_number,
-        complaint_id=complaint_id
-    )
+    if req.pdf:
+        save_attachment(req.pdf, "receipts", is_pdf=True)
+    for f in req.files:
+        save_attachment(f, "attachments")
+        
+    cache_delete(f"complaint:{reference_number}", "admin:stats")
+    return ComplaintSubmitResponse(success=True, reference_number=reference_number, complaint_id=complaint_id)
 
 @app.get("/complaints/track/{ref}")
 def track_complaint(ref: str):
     cache_key = f"complaint:{ref}"
-
-    # 1. Try cache first
     cached = cache_get(cache_key)
     if cached:
         try:
             return json.loads(cached)
         except Exception:
-            pass  # Corrupted cache entry — fall through to DB
+            pass
 
-    # 2. Cache miss: query MySQL
     query = """
-        SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, subject, description, status, created_at
-        FROM complaints WHERE reference_number = %s
+        SELECT c.id, c.reference_number, cit.full_name, cit.cin, cit.phone, cit.email,
+               ct.label_fr as complaint_type, ct.slug as subject, c.description, c.status, c.submitted_at as created_at
+        FROM complaints c
+        JOIN citizens cit ON c.citizen_id = cit.id
+        JOIN complaint_types ct ON c.complaint_type_id = ct.id
+        WHERE c.reference_number = %s
     """
     result = execute_query(query, (ref,), is_select=True)
-
     if not result:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Complaint not found"
-        )
+        raise HTTPException(status_code=404, detail="Complaint not found")
 
     complaint = result[0]
     response = {
@@ -568,8 +530,6 @@ def track_complaint(ref: str):
             "created_at": complaint['created_at'].isoformat() if hasattr(complaint['created_at'], 'isoformat') else str(complaint['created_at'])
         }
     }
-
-    # 3. Store in cache
     cache_set(cache_key, json.dumps(response), CACHE_TTL_COMPLAINT)
     return response
 
@@ -580,13 +540,7 @@ class StatusUpdateRequest(BaseModel):
 
 @app.get("/admin/stats", dependencies=[Depends(require_admin_token)])
 def get_admin_stats():
-    """
-    Returns general statistics for the admin dashboard.
-    Cached in Redis for 60 seconds to reduce repeated aggregate queries.
-    Requires X-Admin-Token header.
-    """
     cache_key = "admin:stats"
-
     cached = cache_get(cache_key)
     if cached:
         try:
@@ -617,77 +571,55 @@ def list_admin_complaints(
     search_query: Optional[str] = None,
     subject_filter: Optional[str] = None
 ):
-    """
-    Lists all complaints with optional filters.
-    Requires X-Admin-Token header.
-    """
     query = """
-        SELECT id, reference_number, full_name, cin, phone, email,
-               complaint_type, subject, description, status, created_at,
-               resolution_details, signatory
-        FROM complaints WHERE 1=1
+        SELECT c.id, c.reference_number, cit.full_name, cit.cin, cit.phone, cit.email,
+               ct.label_fr as complaint_type, ct.slug as subject, c.description, c.status, c.submitted_at as created_at,
+               c.resolution_details, c.signatory
+        FROM complaints c
+        JOIN citizens cit ON c.citizen_id = cit.id
+        JOIN complaint_types ct ON c.complaint_type_id = ct.id
+        WHERE 1=1
     """
     params = []
 
     if status_filter:
-        query += " AND status = %s"
+        query += " AND c.status = %s"
         params.append(status_filter)
 
     if subject_filter:
-        query += " AND subject = %s"
+        query += " AND ct.slug = %s"
         params.append(subject_filter)
 
     if search_query:
-        query += " AND (reference_number LIKE %s OR full_name LIKE %s OR cin LIKE %s)"
+        query += " AND (c.reference_number LIKE %s OR cit.full_name LIKE %s OR cit.cin LIKE %s)"
         like_str = f"%{search_query}%"
         params.extend([like_str, like_str, like_str])
 
-    query += " ORDER BY created_at DESC"
+    query += " ORDER BY c.submitted_at DESC"
 
     try:
         complaints = execute_query(query, tuple(params), is_select=True)
         for comp in complaints:
-            comp["created_at"] = (
-                comp["created_at"].isoformat()
-                if hasattr(comp["created_at"], "isoformat")
-                else str(comp["created_at"])
-            )
+            comp["created_at"] = comp["created_at"].isoformat() if hasattr(comp["created_at"], "isoformat") else str(comp["created_at"])
         return {"success": True, "data": complaints}
     except Exception as e:
         print(f"Admin complaints query failed: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to retrieve complaints."
-        )
+        raise HTTPException(status_code=500, detail="Failed to retrieve complaints.")
 
 @app.get("/admin/complaints/{complaint_id}/attachments", dependencies=[Depends(require_admin_token)])
 def list_complaint_attachments(complaint_id: int):
-    """
-    Returns files associated with a specific complaint.
-    Requires X-Admin-Token header.
-    """
-    query = "SELECT file_name, file_url FROM complaint_attachments WHERE complaint_id = %s"
+    query = "SELECT original_filename as file_name, storage_url as file_url FROM complaint_attachments WHERE complaint_id = %s"
     try:
         attachments = execute_query(query, (complaint_id,), is_select=True)
         return {"success": True, "attachments": attachments}
     except Exception as e:
         print(f"Attachments query failed: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to retrieve attachments."
-        )
+        raise HTTPException(status_code=500, detail="Failed to retrieve attachments.")
 
 @app.put("/admin/complaints/{complaint_id}/status", dependencies=[Depends(require_admin_token)])
 def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
-    """
-    Updates status for a complaint. Valid states: submitted, review, resolved.
-    Requires X-Admin-Token header.
-    """
     if req.status not in ["submitted", "review", "resolved"]:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid status. Must be submitted, review, or resolved."
-        )
+        raise HTTPException(status_code=400, detail="Invalid status. Must be submitted, review, or resolved.")
 
     verify_query = "SELECT id FROM complaints WHERE id = %s"
     existing = execute_query(verify_query, (complaint_id,), is_select=True)
@@ -697,13 +629,20 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
     query = "UPDATE complaints SET status = %s, resolution_details = %s, signatory = %s WHERE id = %s"
     try:
         execute_query(query, (req.status, req.resolution_details, req.signatory, complaint_id))
-        fetch_query = "SELECT id, reference_number, full_name, cin, phone, email, complaint_type, subject, description, status, resolution_details, signatory FROM complaints WHERE id = %s"
+        fetch_query = """
+            SELECT c.id, c.reference_number, cit.full_name, cit.cin, cit.phone, cit.email,
+                   ct.label_fr as complaint_type, ct.slug as subject, c.description, c.status,
+                   c.resolution_details, c.signatory
+            FROM complaints c
+            JOIN citizens cit ON c.citizen_id = cit.id
+            JOIN complaint_types ct ON c.complaint_type_id = ct.id
+            WHERE c.id = %s
+        """
         complaint_data = execute_query(fetch_query, (complaint_id,), is_select=True)
 
         response_data = {"success": True, "message": "Status updated successfully"}
         if complaint_data:
             response_data["complaint"] = complaint_data[0]
-            # Invalidate cached tracking entry and stats so reads reflect the new state
             ref = complaint_data[0].get("reference_number", "")
             if ref:
                 cache_delete(f"complaint:{ref}", "admin:stats")
@@ -711,10 +650,7 @@ def update_complaint_status(complaint_id: int, req: StatusUpdateRequest):
         return response_data
     except Exception as e:
         print(f"Status update failed for complaint {complaint_id}: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to update complaint status."
-        )
+        raise HTTPException(status_code=500, detail="Failed to update complaint status.")
 
 class PDFUploadRequest(BaseModel):
     pdf: FileAttachment
@@ -724,8 +660,9 @@ def upload_resolution_pdf(complaint_id: int, req: PDFUploadRequest):
     validate_attachment(req.pdf)
     try:
         pdf_url = upload_base64_file(req.pdf.base64, req.pdf.name, folder="resolutions")
-        attach_query = "INSERT INTO complaint_attachments (complaint_id, file_name, file_url) VALUES (%s, %s, %s)"
-        execute_query(attach_query, (complaint_id, req.pdf.name, pdf_url))
+        raw = base64.b64decode(req.pdf.base64, validate=False)
+        attach_query = "INSERT INTO complaint_attachments (complaint_id, original_filename, storage_url, file_size_bytes, mime_type) VALUES (%s, %s, %s, %s, %s)"
+        execute_query(attach_query, (complaint_id, req.pdf.name, pdf_url, len(raw), "application/pdf"))
         return {"success": True, "url": pdf_url}
     except HTTPException:
         raise
@@ -735,10 +672,6 @@ def upload_resolution_pdf(complaint_id: int, req: PDFUploadRequest):
 
 @app.get("/internal/complaints/{ref}")
 def internal_track_complaint(ref: str, request: Request):
-    """
-    Internal endpoint for fetching full complaint details (including PII) for PDF generation.
-    Protected by X-Admin-Token header — the same token used by all admin routes.
-    """
     expected = os.environ.get("HF_ADMIN_TOKEN", "")
     if not expected:
         raise HTTPException(status_code=500, detail="Server misconfiguration")
@@ -750,10 +683,13 @@ def internal_track_complaint(ref: str, request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     query = """
-        SELECT reference_number, full_name, cin, phone, email,
-               complaint_type, subject, description, status,
-               resolution_details, signatory
-        FROM complaints WHERE reference_number = %s
+        SELECT c.reference_number, cit.full_name, cit.cin, cit.phone, cit.email,
+               ct.label_fr as complaint_type, ct.slug as subject, c.description, c.status,
+               c.resolution_details, c.signatory
+        FROM complaints c
+        JOIN citizens cit ON c.citizen_id = cit.id
+        JOIN complaint_types ct ON c.complaint_type_id = ct.id
+        WHERE c.reference_number = %s
     """
     result = execute_query(query, (ref,), is_select=True)
     if not result:
