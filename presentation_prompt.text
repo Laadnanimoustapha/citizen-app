@@ -74,7 +74,7 @@ All technical data provided below is verified directly from the production codeb
 
 ### Page Structure (Next.js App Router)
 1. `/` (app/page.tsx, 1148 lines): Landing page with Hero, Services grid, Stats counter, FAQ accordion, Complaint modal, Tracking modal. Full FR/AR bilingual with RTL toggle.
-2. `/login` (app/login/page.tsx, 668 lines): Dual-mode auth (Citizen / Admin tabs). Email/password, Google OAuth 2.0, citizen registration with OTP, and AI password generation.
+2. `/login` (app/login/page.tsx, 668 lines): Dual-mode auth (Citizen / Admin tabs). Email/password login, Google OAuth 2.0 Authorization Code Flow, and citizen registration with OTP email verification.
 3. `/track` (app/track/page.tsx, 575 lines): Reference-based complaint tracking with vertical timeline, QR code sharing, ownership-based PII protection.
 4. `/admin` (app/admin/page.tsx, 1387 lines): Full admin dashboard with stats tiles, sortable/filterable table, bulk status updates, CSV export, detail drawer, resolution modal.
 
@@ -109,6 +109,84 @@ Admin:
   - Complaint tracking cached for 120 seconds (key: complaint:{ref})
   - Admin stats cached for 60 seconds (key: admin:stats)
   - Cache invalidated atomically on submission and status update
+
+---
+
+## SECTION 10: DEVELOPMENT WORKFLOW AND TOOLING
+
+### Version Control (Git + GitHub)
+- Repository hosted on GitHub under a private repository (laadnanimoustapha/citizen-app)
+- Branching strategy: feature branches merged to main via pull requests; main branch is the production-deployed branch
+- Commit discipline: atomic commits scoped to a single logical change (feature, fix, refactor)
+- .gitignore: excludes .env, node_modules, .next build artifacts, __pycache__, *.pyc, and model binary files
+- GitHub Actions CI/CD pipeline defined in .github/workflows/: automated lint + type-check on every push to main
+
+### Environment and Secret Management
+- Frontend (Vercel): environment variables injected at build time via Vercel Dashboard (NEXT_PUBLIC_ prefix for client-safe vars; server-only vars accessed only inside API routes)
+  - HF_BACKEND_URL: Hugging Face Spaces endpoint URL
+  - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: Google OAuth 2.0 application credentials
+  - AUTH_SESSION_SECRET: 256-bit secret for HMAC-SHA256 session signing
+  - SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY: Supabase Storage access
+  - NODEMAILER_USER / NODEMAILER_PASS: Gmail SMTP App Password credentials
+  - HF_ADMIN_TOKEN: shared secret for admin API authorization
+- Backend (Hugging Face Spaces): secrets injected via Hugging Face Secrets UI, loaded at runtime via python-dotenv
+  - DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME: Aiven MySQL SSL connection parameters
+  - UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN: Upstash REST API access
+  - ALLOWED_ORIGINS: comma-separated list of permitted CORS origins
+  - HF_ADMIN_TOKEN: same shared secret, verified via secrets.compare_digest
+
+### Deployment Pipeline
+- Frontend: git push to main -> GitHub triggers Vercel webhook -> Vercel runs next build -> deploys to global Edge Network automatically
+- Backend: Docker container defined in backend/Dockerfile; pushed to Hugging Face Spaces via git lfs for model binaries; Spaces rebuilds and restarts the FastAPI server on every push
+- Zero-downtime deployments: Vercel handles atomic rollout; Hugging Face Spaces performs rolling container restart
+
+### Development Tools
+- Code editor: Visual Studio Code with ESLint + Prettier extensions
+- Type checking: tsc --noEmit run as pre-commit validation
+- API testing: cURL and browser DevTools Network tab used for endpoint verification during development
+- Database management: Aiven Console + DBeaver for schema inspection and query testing
+- Package manager: npm (Node.js) for frontend; pip with requirements.txt for backend
+
+---
+
+## SECTION 11: GOOGLE OAUTH 2.0 FLOW (VERIFIED FROM CODEBASE)
+
+### Flow Type
+- Standard: Authorization Code Flow (not Implicit Flow — Implicit Flow is deprecated for web apps per OAuth 2.0 Security BCP)
+- Library: No third-party OAuth library used. Flow implemented manually in Next.js API routes for full control and auditability.
+
+### Step-by-Step Flow (from app/api/auth/google/ route files)
+1. Initiation (GET /api/auth/google):
+   - Server generates a cryptographically random CSRF state token (crypto.randomBytes(32).toString('hex'))
+   - State token stored in a short-lived httpOnly cookie (oauth_state, 10-minute expiry)
+   - User redirected to Google's authorization endpoint: https://accounts.google.com/o/oauth2/v2/auth
+   - Scopes requested: openid, profile, email
+   - response_type=code (Authorization Code Flow)
+   - redirect_uri points to /api/auth/google/callback
+
+2. Callback (GET /api/auth/google/callback):
+   - Google redirects back with ?code=...&state=...
+   - Server validates state token against the stored oauth_state cookie (CSRF protection)
+   - Authorization code exchanged for tokens via POST to https://oauth2.googleapis.com/token
+   - Access token used to fetch user profile from https://www.googleapis.com/oauth2/v3/userinfo
+   - Fields retrieved: sub (Google user ID), email, name, email_verified
+
+3. OTP Gate (anti-account-takeover step):
+   - After successful Google profile fetch, the system does NOT immediately create a session
+   - A 6-digit OTP is generated server-side and sent to the citizen's email via Nodemailer
+   - User is redirected to /login?google_verify=true
+   - OTP stored in a signed server-side cache (in-memory or session) with a 5-minute expiry
+
+4. Verification (POST /api/auth/google/verify):
+   - User submits the OTP received by email
+   - Server validates the OTP; on success, creates or retrieves the user record in MySQL
+   - HMAC-SHA256 session cookie (ecitizen_session) is set; user is redirected to the portal home
+
+### Security Properties
+- CSRF protection: state parameter compared via strict equality before token exchange
+- Admin block: if the Google-authenticated email matches a known admin account, login is rejected (admins must use email/password only)
+- No Google tokens stored server-side: only the derived user profile (name, email) is persisted
+- email_verified field checked: unverified Google accounts are rejected
 
 ---
 
@@ -251,13 +329,13 @@ Generate content for exactly 15 slides. For every slide produce all four of the 
 
 4. System Architecture (Architecture diagram: Citizen Browser <-> Vercel Next.js BFF [DDoS protection, Edge Network] <-> Hugging Face FastAPI Core API <-> Aiven MySQL + Supabase Storage + Upstash Redis [Query Cache, TTL-based] + Gmail SMTP. Highlight the BFF pattern, data flow, and the Redis caching role)
 
-5. Technology Choices and Justifications (Comparative table: Next.js 14 App Router vs Nuxt/Remix, FastAPI vs Django/Flask, Aiven MySQL vs PostgreSQL, Supabase Storage vs AWS S3, Upstash Redis read-through cache vs direct DB reads. Justify each with technical criteria: performance, ecosystem, cost, serverless compatibility. Include Vercel native DDoS protection as a zero-cost infrastructure advantage)
+5. Technology Choices and Justifications (Comparative table: Next.js 14 App Router vs Nuxt/Remix, FastAPI vs Django/Flask, Aiven MySQL vs PostgreSQL, Supabase Storage vs AWS S3, Upstash Redis read-through cache vs direct DB reads. Justify each with technical criteria: performance, ecosystem, cost, serverless compatibility. Include Vercel native DDoS protection as a zero-cost infrastructure advantage. Second section: Development Tooling — Git branching strategy, GitHub Actions CI/CD pipeline, Vercel webhook-triggered deployments, Hugging Face Spaces Docker-based backend deployment, npm + pip dependency management, environment variable isolation between frontend and backend.)
 
 6. Design System and Visual Identity (gov-* Tailwind color token architecture, Cairo/Tajawal typography, Moroccan Zellige pattern overlay, FR/AR bilingual RTL system, screenshots of key pages: Landing, Track, Admin)
 
 7. Complaint Submission Flow (Sequence diagram: 3-step stepper -> client validation -> FastAPI submission -> MySQL write -> Supabase upload -> QR code fetch -> PDF generation with Amiri font -> Nodemailer email dispatch. Highlight the synchronous cascade timeout problem on Vercel 10s limit)
 
-8. Authentication and Session Management (Architecture diagram: Email/Password flow, Google OAuth 2.0 Authorization Code Flow with OTP step, citizen registration with OTP. HMAC-SHA256 token structure, httpOnly cookie, crypto.timingSafeEqual, 7-day TTL)
+8. Authentication and Session Management (Three-track diagram: 1) Email/Password: client -> POST /api/auth/login -> FastAPI bcrypt verify -> session cookie; 2) Google OAuth 2.0 Authorization Code Flow: GET /api/auth/google [CSRF state generation] -> Google Consent Screen -> GET /api/auth/google/callback [state validation + code exchange + profile fetch + email_verified check] -> OTP email dispatch -> POST /api/auth/google/verify [OTP validation] -> session cookie; 3) Citizen Registration: OTP request -> FastAPI user creation -> OTP email -> verify -> session cookie. HMAC-SHA256 token structure: base64url(payload).base64url(signature), payload fields: email / full_name / role / exp, httpOnly cookie, crypto.timingSafeEqual constant-time verification, 7-day TTL, AUTH_SESSION_SECRET env var chain. Highlight: no Google tokens stored server-side, admin accounts blocked from Google login, Authorization Code Flow chosen over Implicit Flow per OAuth 2.0 Security BCP.)
 
 9. Security Audit - BOLA/IDOR Vulnerability (Attack diagram: sequential enumeration of CIT-2026-XXXX (9,999 combinations), unauthenticated access to PII. OWASP API Security Top 10 2021 - API1: Broken Object Level Authorization classification. Show the impact: full_name, CIN, phone, email, description exposed)
 
@@ -289,4 +367,11 @@ Generate content for exactly 15 slides. For every slide produce all four of the 
   - What normal forms does the current schema violate and why?
   - Why use Redis as a query cache rather than a rate limiter?
   - What does Vercel's DDoS protection actually do at the edge level?
+  - Why was the Google OAuth 2.0 Authorization Code Flow implemented manually instead of using NextAuth.js or a third-party library?
+  - Why is the Authorization Code Flow preferred over the Implicit Flow for server-rendered web applications?
+  - What is the purpose of the CSRF state parameter in the OAuth 2.0 flow and how is it validated?
+  - Why does the Google OAuth flow include an additional OTP verification step after profile retrieval?
+  - What is the Git branching strategy used and how does it connect to the CI/CD pipeline on Vercel and Hugging Face Spaces?
+  - How are secrets managed across the two deployment environments (Vercel and Hugging Face Spaces) and what are the isolation guarantees?
+  - Why are admin accounts explicitly blocked from Google OAuth login and what is the security rationale?
 - Each speaker note block should demonstrate mastery of underlying computer science theory, not just project implementation details
