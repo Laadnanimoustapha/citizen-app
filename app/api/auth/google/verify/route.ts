@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import {
   AUTH_SESSION_COOKIE,
   AUTH_SESSION_MAX_AGE,
@@ -10,8 +9,7 @@ import { verifyGoogleSession } from "@/lib/googleOAuth";
 export async function POST(request: Request) {
   try {
     const { code } = await request.json();
-    
-    // Retrieve the google verify session cookie
+
     const pendingSession = request.headers
       .get("cookie")
       ?.split(";")
@@ -21,7 +19,7 @@ export async function POST(request: Request) {
 
     if (!pendingSession) {
       return NextResponse.json(
-        { success: false, error: "La session de vérification a expiré. Veuillez vous reconnecter via Google." },
+        { success: false, error: "Verification session expired. Please sign in with Google again." },
         { status: 400 }
       );
     }
@@ -29,67 +27,50 @@ export async function POST(request: Request) {
     let payload;
     try {
       payload = verifyGoogleSession(pendingSession);
-    } catch (e) {
+    } catch {
       return NextResponse.json(
-        { success: false, error: "Session Google invalide." },
+        { success: false, error: "Invalid Google session." },
         { status: 400 }
       );
     }
 
-    if (!payload.codeHash) {
-      return NextResponse.json(
-        { success: false, error: "Cette session ne contient pas de code de vérification." },
-        { status: 400 }
-      );
-    }
-
-    const providedCodeHash = crypto.createHash("sha256").update(String(code || "").trim()).digest("hex");
-
-    if (providedCodeHash !== payload.codeHash) {
-      return NextResponse.json(
-        { success: false, error: "Code de vérification invalide." },
-        { status: 400 }
-      );
-    }
-
-    // Attempt to sync user with the backend database
-    try {
-      const backendUrl = process.env.HF_BACKEND_URL;
-      if (backendUrl) {
-        const registerUrl = `${backendUrl}/auth/register`;
-        const randomPassword = crypto.randomUUID() + crypto.randomUUID(); 
-        
-        await fetch(registerUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            fullName: payload.full_name,
-            email: payload.email,
-            password: randomPassword,
-          }),
-        });
-        // We ignore any errors (like 409 Conflict if they already exist)
-      }
-    } catch (e) {
-      console.error("Failed to sync Google user to database:", e);
-    }
-
-    // Set the main auth session
-    const response = NextResponse.json({
-      success: true,
-      email: payload.email,
-      full_name: payload.full_name,
-      role: payload.role,
+    const backendUrl = process.env.HF_BACKEND_URL;
+    const backendResponse = await fetch(`${backendUrl}/auth/google/verify-code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName: payload.full_name,
+        email: payload.email,
+        role: payload.role,
+        code: String(code || ""),
+      }),
     });
+
+    if (!backendResponse.ok) {
+      const errorText = await backendResponse.text();
+      let errorMessage = "Invalid verification code.";
+      try {
+        const parsed = JSON.parse(errorText);
+        errorMessage = parsed?.detail || parsed?.error || errorMessage;
+      } catch {
+        errorMessage = errorText || errorMessage;
+      }
+
+      return NextResponse.json(
+        { success: false, error: errorMessage },
+        { status: backendResponse.status }
+      );
+    }
+
+    const result = await backendResponse.json();
+    const response = NextResponse.json(result);
 
     response.cookies.set(
       AUTH_SESSION_COOKIE,
       createAuthSession({
-        email: payload.email,
-        full_name: payload.full_name,
-        role: payload.role,
+        email: result.email,
+        full_name: result.full_name,
+        role: result.role,
       }),
       {
         httpOnly: true,
@@ -100,7 +81,6 @@ export async function POST(request: Request) {
       }
     );
 
-    // Clear the verification session
     response.cookies.set("google_verify_session", "", {
       httpOnly: true,
       sameSite: "lax",
@@ -110,7 +90,7 @@ export async function POST(request: Request) {
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error) {
     console.error("Google OTP verification failed:", error);
     return NextResponse.json(
       { success: false, error: "An internal error occurred. Please try again." },

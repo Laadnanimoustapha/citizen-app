@@ -5,7 +5,6 @@ import {
   createAuthSession,
 } from "@/lib/authSession";
 import {
-  hashSignupCode,
   SIGNUP_COOKIE,
   verifySignupToken,
 } from "@/lib/signupVerification";
@@ -29,17 +28,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (hashSignupCode(String(code || "")) !== pendingSignup.codeHash) {
-      return NextResponse.json(
-        { success: false, error: "Invalid verification code." },
-        { status: 400 }
-      );
-    }
-
     const backendUrl = process.env.HF_BACKEND_URL;
-    const registerUrl = `${backendUrl}/auth/register`;
+    const verifyUrl = `${backendUrl}/auth/register/verify-code`;
 
-    const backendResponse = await fetch(registerUrl, {
+    const backendResponse = await fetch(verifyUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -48,6 +40,7 @@ export async function POST(request: Request) {
         fullName: pendingSignup.fullName,
         email: pendingSignup.email,
         password: pendingSignup.password,
+        code: String(code || ""),
       }),
     });
 

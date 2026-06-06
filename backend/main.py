@@ -4,6 +4,11 @@ import base64
 import json
 import bcrypt
 import httpx
+import hashlib
+import smtplib
+import html
+from email.message import EmailMessage
+from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, status, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field, validator
@@ -43,6 +48,7 @@ MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 CACHE_TTL_COMPLAINT = 120   # complaint tracking record: 2 minutes
 CACHE_TTL_STATS     = 60    # admin stats tile: 1 minute
 CACHE_TTL_LIST      = 30    # admin complaints list: 30 seconds
+CACHE_TTL_VERIFY    = 600   # verification codes: 10 minutes
 
 def _redis_headers() -> dict:
     token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
@@ -57,7 +63,8 @@ def cache_get(key: str) -> Optional[str]:
     if not base:
         return None
     try:
-        resp = httpx.get(f"{base}/GET/{key}", headers=_redis_headers(), timeout=2)
+        encoded_key = quote(key, safe="")
+        resp = httpx.get(f"{base}/GET/{encoded_key}", headers=_redis_headers(), timeout=2)
         if resp.status_code == 200:
             result = resp.json().get("result")
             return result  # None if key does not exist
@@ -71,7 +78,9 @@ def cache_set(key: str, value: str, ttl: int) -> None:
     if not base:
         return
     try:
-        httpx.get(f"{base}/SET/{key}/{value}/EX/{ttl}", headers=_redis_headers(), timeout=2)
+        encoded_key = quote(key, safe="")
+        encoded_value = quote(value, safe="")
+        httpx.get(f"{base}/SET/{encoded_key}/{encoded_value}/EX/{ttl}", headers=_redis_headers(), timeout=2)
     except Exception as e:
         print(f"Redis cache_set error: {e}")
 
@@ -82,10 +91,77 @@ def cache_delete(*keys: str) -> None:
         return
     for key in keys:
         try:
-            httpx.get(f"{base}/DEL/{key}", headers=_redis_headers(), timeout=2)
+            encoded_key = quote(key, safe="")
+            httpx.get(f"{base}/DEL/{encoded_key}", headers=_redis_headers(), timeout=2)
         except Exception as e:
             print(f"Redis cache_delete error ({key}): {e}")
 # ---------------------------------------------------------------------------
+
+def hash_code(code: str) -> str:
+    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
+
+def store_verification_code(purpose: str, email: str, code: str) -> None:
+    cache_set(f"verify:{purpose}:{email.strip().lower()}", hash_code(code), CACHE_TTL_VERIFY)
+
+def verify_verification_code(purpose: str, email: str, code: str) -> bool:
+    stored_hash = cache_get(f"verify:{purpose}:{email.strip().lower()}")
+    if not stored_hash:
+        return False
+    return secrets.compare_digest(stored_hash, hash_code(code))
+
+def delete_verification_code(purpose: str, email: str) -> None:
+    cache_delete(f"verify:{purpose}:{email.strip().lower()}")
+
+def build_verification_email(full_name: str, code: str, context: str) -> str:
+    safe_name = html.escape(full_name)
+    safe_context = html.escape(context)
+    safe_code = html.escape(code)
+    return f"""
+    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#083D30">
+      <h2 style="margin:0 0 12px">Verification de votre compte E-CITIZEN</h2>
+      <p>Bonjour {safe_name},</p>
+      <p>Utilisez le code suivant pour confirmer {safe_context} :</p>
+      <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
+        {safe_code}
+      </div>
+      <p>Ce code expire dans 10 minutes.</p>
+    </div>
+    """
+
+def send_email(to_email: str, subject: str, html: str) -> bool:
+    smtp_user = os.environ.get("GMAIL_USER", "")
+    smtp_pass = os.environ.get("GMAIL_PASS", "")
+    if not smtp_user or not smtp_pass:
+        print("GMAIL_USER or GMAIL_PASS is not configured.")
+        return False
+
+    message = EmailMessage()
+    message["From"] = f"E-CITIZEN <{smtp_user}>"
+    message["To"] = to_email
+    message["Subject"] = subject
+    message.set_content("Votre client email ne supporte pas le HTML.")
+    message.add_alternative(html, subtype="html")
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+            smtp.login(smtp_user, smtp_pass)
+            smtp.send_message(message)
+        return True
+    except Exception as e:
+        print(f"Email send failed: {e}")
+        return False
+
+def create_user_if_missing(full_name: str, email: str, password: str, role: str = "citizen") -> None:
+    existing = execute_query("SELECT id FROM users WHERE email = %s", (email,), is_select=True)
+    if existing:
+        return
+
+    password_hash = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    insert_query = """
+        INSERT INTO users (full_name, email, password_hash, role)
+        VALUES (%s, %s, %s, %s)
+    """
+    execute_query(insert_query, (full_name, email, password_hash, role))
 
 def get_admin_token() -> str:
     """Returns the required admin token from env. Raises at startup if missing."""
@@ -128,6 +204,27 @@ class RegisterRequest(BaseModel):
     fullName: str = Field(..., min_length=2, max_length=200)
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
+
+class SignupCodeRequest(BaseModel):
+    fullName: str = Field(..., min_length=2, max_length=200)
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+
+class SignupVerifyRequest(BaseModel):
+    fullName: str = Field(..., min_length=2, max_length=200)
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    code: str = Field(..., min_length=4, max_length=12)
+
+class GoogleCodeRequest(BaseModel):
+    fullName: str = Field(..., min_length=2, max_length=200)
+    email: EmailStr
+
+class GoogleVerifyRequest(BaseModel):
+    fullName: str = Field(..., min_length=2, max_length=200)
+    email: EmailStr
+    role: str = Field("citizen", pattern="^(citizen|admin)$")
+    code: str = Field(..., min_length=4, max_length=12)
 
 class LoginResponse(BaseModel):
     success: bool
@@ -241,6 +338,92 @@ def register(req: RegisterRequest):
         full_name=full_name,
         email=email,
         role="citizen"
+    )
+
+@app.post("/auth/register/request-code")
+def request_signup_code(req: SignupCodeRequest):
+    email = req.email.lower().strip()
+    full_name = req.fullName.strip()
+
+    existing = execute_query("SELECT id FROM users WHERE email = %s", (email,), is_select=True)
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account already exists with this email"
+        )
+
+    code = str(secrets.randbelow(900000) + 100000)
+    sent = send_email(
+        email,
+        "Code de verification E-CITIZEN",
+        build_verification_email(full_name, code, "votre adresse e-mail et creer votre compte")
+    )
+    if not sent:
+        raise HTTPException(status_code=500, detail="Verification email could not be sent.")
+
+    store_verification_code("signup", email, code)
+    return {"success": True, "email": email, "message": "Verification code sent."}
+
+@app.post("/auth/register/verify-code", response_model=LoginResponse)
+def verify_signup_code(req: SignupVerifyRequest):
+    email = req.email.lower().strip()
+    full_name = req.fullName.strip()
+
+    if not verify_verification_code("signup", email, req.code):
+        raise HTTPException(status_code=400, detail="Invalid verification code.")
+
+    existing = execute_query("SELECT id FROM users WHERE email = %s", (email,), is_select=True)
+    if existing:
+        delete_verification_code("signup", email)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account already exists with this email"
+        )
+
+    create_user_if_missing(full_name, email, req.password, "citizen")
+    delete_verification_code("signup", email)
+
+    return LoginResponse(
+        success=True,
+        full_name=full_name,
+        email=email,
+        role="citizen"
+    )
+
+@app.post("/auth/google/request-code")
+def request_google_code(req: GoogleCodeRequest):
+    email = req.email.lower().strip()
+    full_name = req.fullName.strip()
+    code = str(secrets.randbelow(900000) + 100000)
+
+    sent = send_email(
+        email,
+        "Code de verification E-CITIZEN (Google)",
+        build_verification_email(full_name, code, "votre connexion Google")
+    )
+    if not sent:
+        raise HTTPException(status_code=500, detail="Verification email could not be sent.")
+
+    store_verification_code("google", email, code)
+    return {"success": True, "email": email, "message": "Verification code sent."}
+
+@app.post("/auth/google/verify-code", response_model=LoginResponse)
+def verify_google_code(req: GoogleVerifyRequest):
+    email = req.email.lower().strip()
+    full_name = req.fullName.strip()
+    role = "admin" if req.role == "admin" else "citizen"
+
+    if not verify_verification_code("google", email, req.code):
+        raise HTTPException(status_code=400, detail="Invalid verification code.")
+
+    create_user_if_missing(full_name, email, secrets.token_urlsafe(48), role)
+    delete_verification_code("google", email)
+
+    return LoginResponse(
+        success=True,
+        full_name=full_name,
+        email=email,
+        role=role
     )
 
 @app.post("/complaints/submit", response_model=ComplaintSubmitResponse)

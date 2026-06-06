@@ -7,7 +7,6 @@ export interface PendingSignup {
   fullName: string;
   email: string;
   password: string;
-  codeHash: string;
   exp: number;
 }
 
@@ -33,10 +32,6 @@ function fromBase64Url(input: string) {
   const normalized = input.replace(/-/g, "+").replace(/_/g, "/");
   const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
   return Buffer.from(normalized + padding, "base64");
-}
-
-export function hashSignupCode(code: string) {
-  return crypto.createHash("sha256").update(code.trim()).digest("hex");
 }
 
 export function createSignupToken(payload: Omit<PendingSignup, "exp">) {

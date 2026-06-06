@@ -1,40 +1,9 @@
-import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { sendEmail } from "@/lib/mailer";
 import {
   createSignupToken,
-  hashSignupCode,
   SIGNUP_COOKIE,
   SIGNUP_MAX_AGE,
 } from "@/lib/signupVerification";
-
-function createCode(): string {
-  // crypto.randomInt is cryptographically secure, unlike Math.random()
-  return (100000 + crypto.randomInt(0, 900000)).toString();
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function buildVerificationEmail(fullName: string, code: string) {
-  return `
-    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#083D30">
-      <h2 style="margin:0 0 12px">Verification de votre compte E-CITIZEN</h2>
-      <p>Bonjour ${escapeHtml(fullName)},</p>
-      <p>Utilisez le code suivant pour confirmer votre adresse e-mail et creer votre compte :</p>
-      <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
-        ${code}
-      </div>
-      <p>Ce code expire dans 10 minutes.</p>
-    </div>
-  `;
-}
 
 export async function POST(request: Request) {
   try {
@@ -50,25 +19,35 @@ export async function POST(request: Request) {
       );
     }
 
-    const code = createCode();
-    const sent = await sendEmail({
-      to: normalizedEmail,
-      subject: "Code de verification E-CITIZEN",
-      html: buildVerificationEmail(normalizedName, code),
+    const backendUrl = process.env.HF_BACKEND_URL;
+    const backendResponse = await fetch(`${backendUrl}/auth/register/request-code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName: normalizedName,
+        email: normalizedEmail,
+        password: rawPassword,
+      }),
     });
 
-    if (!sent) {
+    if (!backendResponse.ok) {
+      const errorText = await backendResponse.text();
+      let errorMessage = "Verification email could not be sent.";
+      try {
+        const parsed = JSON.parse(errorText);
+        errorMessage = parsed?.detail || parsed?.error || errorMessage;
+      } catch {
+        errorMessage = errorText || errorMessage;
+      }
+
       return NextResponse.json(
-        { success: false, error: "Verification email could not be sent." },
-        { status: 500 }
+        { success: false, error: errorMessage },
+        { status: backendResponse.status }
       );
     }
 
-    const response = NextResponse.json({
-      success: true,
-      email: normalizedEmail,
-      message: "Verification code sent.",
-    });
+    const result = await backendResponse.json();
+    const response = NextResponse.json(result);
 
     response.cookies.set(
       SIGNUP_COOKIE,
@@ -76,7 +55,6 @@ export async function POST(request: Request) {
         fullName: normalizedName,
         email: normalizedEmail,
         password: rawPassword,
-        codeHash: hashSignupCode(code),
       }),
       {
         httpOnly: true,

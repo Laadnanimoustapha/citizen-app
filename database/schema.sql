@@ -5,16 +5,7 @@
 CREATE DATABASE IF NOT EXISTS ecitizen_db;
 USE ecitizen_db;
 
--- 1. Ministries Lookup Table
-CREATE TABLE IF NOT EXISTS ministries (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name_fr VARCHAR(255) NOT NULL,
-    name_ar VARCHAR(255) NOT NULL,
-    slug VARCHAR(100) NOT NULL UNIQUE,
-    is_active TINYINT(1) DEFAULT 1
-);
-
--- 2. Complaint Categories Lookup Table
+-- 1. Complaint Categories Lookup Table
 CREATE TABLE IF NOT EXISTS complaint_types (
     id INT AUTO_INCREMENT PRIMARY KEY,
     label_fr VARCHAR(255) NOT NULL,
@@ -31,14 +22,12 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('superadmin', 'admin', 'agent') DEFAULT 'agent',
     family_name VARCHAR(255) NULL,
-    ministry_id INT NULL,
     is_active TINYINT(1) DEFAULT 1,
     last_login_at TIMESTAMP NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (ministry_id) REFERENCES ministries(id) ON DELETE SET NULL
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Citizens Table (Normalized to prevent data redundancy and anomalies)
+-- 3. Citizens Table (Normalized to prevent data redundancy and anomalies)
 CREATE TABLE IF NOT EXISTS citizens (
     id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
@@ -48,13 +37,12 @@ CREATE TABLE IF NOT EXISTS citizens (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5. Complaints Table (Fully normalized)
+-- 4. Complaints Table (Fully normalized)
 CREATE TABLE IF NOT EXISTS complaints (
     id INT AUTO_INCREMENT PRIMARY KEY,
     reference_number VARCHAR(50) NOT NULL UNIQUE,
     citizen_id INT NOT NULL,
     complaint_type_id INT NOT NULL,
-    ministry_id INT NOT NULL,
     description TEXT NOT NULL,
     status ENUM('submitted', 'review', 'resolved') DEFAULT 'submitted',
     consent_given TINYINT(1) DEFAULT 0,
@@ -67,11 +55,10 @@ CREATE TABLE IF NOT EXISTS complaints (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (citizen_id) REFERENCES citizens(id) ON DELETE CASCADE,
     FOREIGN KEY (complaint_type_id) REFERENCES complaint_types(id) ON DELETE RESTRICT,
-    FOREIGN KEY (ministry_id) REFERENCES ministries(id) ON DELETE RESTRICT,
     FOREIGN KEY (assigned_agent_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
--- 6. Complaint Attachments Table
+-- 5. Complaint Attachments Table
 CREATE TABLE IF NOT EXISTS complaint_attachments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     complaint_id INT NOT NULL,
@@ -83,7 +70,7 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
     FOREIGN KEY (complaint_id) REFERENCES complaints(id) ON DELETE CASCADE
 );
 
--- 7. Complaint Lifecycle/Audit Trail Table
+-- 6. Complaint Lifecycle/Audit Trail Table
 CREATE TABLE IF NOT EXISTS complaint_status_history (
     id INT AUTO_INCREMENT PRIMARY KEY,
     complaint_id INT NOT NULL,
@@ -96,7 +83,7 @@ CREATE TABLE IF NOT EXISTS complaint_status_history (
     FOREIGN KEY (changed_by_user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
--- 8. Newsletter Subscribers Table
+-- 7. Newsletter Subscribers Table
 CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(255) NOT NULL UNIQUE,
@@ -105,7 +92,7 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     unsubscribed_at TIMESTAMP NULL
 );
 
--- 9. Daily Pre-aggregated Analytics Snapshots
+-- 8. Daily Pre-aggregated Analytics Snapshots
 CREATE TABLE IF NOT EXISTS platform_analytics_daily (
     id INT AUTO_INCREMENT PRIMARY KEY,
     report_date DATE NOT NULL UNIQUE,

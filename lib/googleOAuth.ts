@@ -7,7 +7,6 @@ export interface GoogleSessionPayload {
   full_name: string;
   email: string;
   role: GoogleUserRole;
-  codeHash?: string;
   exp: number;
 }
 

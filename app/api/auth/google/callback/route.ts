@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import {
   createGoogleSession,
   getGoogleClientId,
@@ -7,7 +6,6 @@ import {
   getGoogleRedirectUri,
   getGoogleRole,
 } from "@/lib/googleOAuth";
-import { sendEmail } from "@/lib/mailer";
 
 export const runtime = "nodejs";
 
@@ -108,39 +106,27 @@ export async function GET(request: NextRequest) {
       return redirectToLogin(origin, "admin");
     }
 
-    // Removed immediate backend sync since it will be done after OTP verification
-
-    const otpCode = (100000 + crypto.randomInt(0, 900000)).toString();
-    const codeHash = crypto.createHash("sha256").update(otpCode).digest("hex");
-
-    const sent = await sendEmail({
-      to: userInfo.email,
-      subject: "Code de vérification E-CITIZEN (Google)",
-      html: `
-        <div style="font-family:Arial,sans-serif;line-height:1.6;color:#083D30">
-          <h2 style="margin:0 0 12px">Vérification de votre compte E-CITIZEN</h2>
-          <p>Bonjour ${userInfo.name || userInfo.email.split("@")[0]},</p>
-          <p>Utilisez le code suivant pour confirmer votre connexion Google :</p>
-          <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
-            ${otpCode}
-          </div>
-          <p>Ce code expire dans 10 minutes.</p>
-        </div>
-      `,
+    // Backend owns OTP generation, email delivery, and Redis storage.
+    const fullName = userInfo.name || userInfo.email;
+    const backendUrl = process.env.HF_BACKEND_URL;
+    const backendResponse = await fetch(`${backendUrl}/auth/google/request-code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName,
+        email: userInfo.email,
+      }),
     });
 
-    if (!sent) {
-      // Email failed — still redirect so we can debug separately
-      // The user won't receive a code, but the page will show correctly
-      console.error("[Google OTP] Email send failed for:", userInfo.email);
+    if (!backendResponse.ok) {
+      return redirectToLogin(origin, "otp");
     }
 
     const response = NextResponse.redirect(`${origin}/login?google_verify=true&email=${encodeURIComponent(userInfo.email)}`);
     const sessionValue = createGoogleSession({
       email: userInfo.email,
-      full_name: userInfo.name || userInfo.email,
+      full_name: fullName,
       role,
-      codeHash,
     });
 
     clearOAuthCookies(response);
@@ -158,3 +144,5 @@ export async function GET(request: NextRequest) {
     return redirectToLogin(origin, "server");
   }
 }
+
+
