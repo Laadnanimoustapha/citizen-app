@@ -6,6 +6,7 @@ import {
   getGoogleRedirectUri,
   getGoogleRole,
 } from "@/lib/googleOAuth";
+import { createAuthSession, AUTH_SESSION_COOKIE, AUTH_SESSION_MAX_AGE } from "@/lib/authSession";
 
 export const runtime = "nodejs";
 
@@ -106,35 +107,42 @@ export async function GET(request: NextRequest) {
       return redirectToLogin(origin, "admin");
     }
 
-    // Backend owns OTP generation, email delivery, and Redis storage.
+    // OTP flow bypassed for Google Login
     const fullName = userInfo.name || userInfo.email;
     const backendUrl = process.env.HF_BACKEND_URL;
-    const backendResponse = await fetch(`${backendUrl}/auth/google/request-code`, {
+    const adminSecret = process.env.ADMIN_API_SECRET || process.env.HF_ADMIN_TOKEN;
+    
+    const backendResponse = await fetch(`${backendUrl}/auth/google/bypass`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        ...(adminSecret ? { "X-Admin-Token": adminSecret } : {})
+      },
       body: JSON.stringify({
         fullName,
         email: userInfo.email,
+        role: requestedMode === "admin" ? "admin" : "citizen",
       }),
     });
 
     if (!backendResponse.ok) {
-      return redirectToLogin(origin, "otp");
+      return redirectToLogin(origin, "server");
     }
 
-    const response = NextResponse.redirect(`${origin}/login?google_verify=true&email=${encodeURIComponent(userInfo.email)}`);
-    const sessionValue = createGoogleSession({
+    const response = NextResponse.redirect(`${origin}/login?google=complete`);
+    
+    const sessionValue = createAuthSession({
       email: userInfo.email,
       full_name: fullName,
       role,
     });
 
     clearOAuthCookies(response);
-    response.cookies.set("google_verify_session", sessionValue, {
+    response.cookies.set(AUTH_SESSION_COOKIE, sessionValue, {
       httpOnly: true,
       sameSite: "lax",
       secure: requestUrl.protocol === "https:",
-      maxAge: 600, // 10 minutes
+      maxAge: AUTH_SESSION_MAX_AGE,
       path: "/",
     });
 
