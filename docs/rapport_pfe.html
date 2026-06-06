@@ -390,7 +390,7 @@
       <div class="cover-body">
         <div class="pfe-badge">Mémoire de Projet de Fin d'Études</div>
         <h1 class="pfe-title">Architecture Logicielle et Data-Centric d'un Système Public National de Réclamations</h1>
-        <div class="pfe-subtitle">Conception et implémentation du Portail E-Citizen marocain : Intégration hybride Next.js 14, FastAPI, base de données relationnelle Aiven MySQL, cache distribué Upstash Redis et algorithmes génératifs par réseaux de neurones récurrents</div>
+        <div class="pfe-subtitle">Conception et implémentation du Portail E-Citizen marocain : Intégration hybride Next.js 14, FastAPI, base de données relationnelle Aiven MySQL, cache distribué Upstash Redis (Query Cache) et algorithmes génératifs par réseaux de neurones récurrents</div>
       </div>
 
       <div class="cover-footer">
@@ -505,7 +505,7 @@
           <tr>
             <td><strong>TTL</strong></td>
             <td>Time To Live</td>
-            <td>Durée de vie configurée sur les clés en mémoire Upstash Redis pour invalider automatiquement le cache.</td>
+            <td>Durée de vie configurée sur les clés en mémoire Upstash Redis (Query Cache) pour invalider automatiquement le cache.</td>
           </tr>
           <tr>
             <td><strong>CNDP</strong></td>
@@ -743,7 +743,7 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
       <p>Pour assurer la résilience de nos serveurs face aux attaques d'épuisement de ressources (Resource Exhaustion) et aux soumissions excessives de réclamations par script automatisé, nous avons conçu un algorithme de limitation de débit fondé sur la technologie de stockage en mémoire NoSQL **Redis** via le fournisseur cloud asynchrone **Upstash**.</p>
       
       <div class="flow-diagram">
-        <div style="font-weight:700; margin-bottom:4px; font-family:var(--font-display); font-size:var(--font-size-small); text-transform:uppercase;">Algorithme de Rate Limiting E-Citizen</div>
+        <div style="font-weight:700; margin-bottom:4px; font-family:var(--font-display); font-size:var(--font-size-small); text-transform:uppercase;">Algorithme de Mise en cache (Query Cache) E-Citizen</div>
         <div class="flow-step">Requête Citoyen</div>
         <div class="flow-connector">|</div>
         <div class="flow-step" style="border-color:var(--color-accent);">Interrogation Redis (par IP)</div>
