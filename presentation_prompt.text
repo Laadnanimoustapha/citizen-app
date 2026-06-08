@@ -73,10 +73,10 @@ All technical data provided below is verified directly from the production codeb
 ## SECTION 4: APPLICATION ARCHITECTURE (VERIFIED FILE-BY-FILE)
 
 ### Page Structure (Next.js App Router)
-1. `/` (app/page.tsx, 1148 lines): Landing page with Hero, Services grid, Stats counter, FAQ accordion, Complaint modal, Tracking modal. Full FR/AR bilingual with RTL toggle.
-2. `/login` (app/login/page.tsx, 668 lines): Dual-mode auth (Citizen / Admin tabs). Email/password login, Google OAuth 2.0 Authorization Code Flow, and citizen registration with OTP email verification.
+1. `/` (app/page.tsx, 137 lines, orchestrator): Landing page shell that composes Hero, Services, Stats, and Footer components. Full FR/AR bilingual with RTL toggle.
+2. `/login` (app/login/page.tsx, 625 lines): Dual-mode auth (Citizen / Admin tabs). Email/password login, Google OAuth 2.0 Authorization Code Flow, and citizen registration with OTP email verification.
 3. `/track` (app/track/page.tsx, 575 lines): Reference-based complaint tracking with vertical timeline, QR code sharing, ownership-based PII protection.
-4. `/admin` (app/admin/page.tsx, 1387 lines): Full admin dashboard with stats tiles, sortable/filterable table, bulk status updates, CSV export, detail drawer, resolution modal.
+4. `/admin` (app/admin/page.tsx, 1413 lines): Full admin dashboard with stats tiles, sortable/filterable table, bulk status updates, CSV export, detail drawer, resolution modal.
 
 ### Key API Routes
 Authentication:
@@ -100,9 +100,9 @@ Admin:
   1. generateComplaintPDFBuffer(): Official submission receipt with Morocco header, Ministry of Interior branding, Amiri Arabic font, QR code, electronic stamp.
   2. generateResolutionPDFBuffer(): Closure report with resolution details and signatory.
 - emailTemplates.ts (452 lines): Three HTML email templates: confirmation, status update, resolution.
-- translations.ts (392 lines): 90+ key FR/AR translation dictionary for all UI strings.
+- translations.ts (416 lines): 90+ key FR/AR translation dictionary for all UI strings.
 
-### Backend Modules (FastAPI - backend/main.py, 601 lines)
+### Backend Modules (FastAPI - backend/main.py, 719 lines)
 - CORS middleware (origin whitelist via ALLOWED_ORIGINS env variable)
 - require_admin_token dependency (X-Admin-Token via secrets.compare_digest)
 - Redis query-cache layer: cache_get / cache_set / cache_delete helpers via Upstash REST API
@@ -202,16 +202,14 @@ Admin:
 - 2NF Violation: Citizen attributes depend on the citizen identity (email/CIN), not the complaint primary key.
 - Missing structures: No citizens table, no subject lookup table, no status history audit log, no resolution_details column in schema (added dynamically in code).
 
-### Target 9-Table Normalized Schema
-1. citizens (id, full_name, cin, phone, email, password_hash, created_at)
-2. admins (id, full_name, email, password_hash, role, created_at)
-3. subjects (id, name_fr, name_ar, code)
-4. complaint_types (id, label_fr, label_ar)
-5. complaints (id, reference_number, citizen_id FK, complaint_type_id FK, subject_id FK, description, current_status, created_at)
-6. complaint_attachments (id, complaint_id FK, file_name, file_url, file_size, mime_type, created_at)
-7. status_history (id, complaint_id FK, old_status, new_status, changed_by, changed_at, notes)
-8. resolution_reports (id, complaint_id FK, details, signatory, resolved_at, pdf_url)
-9. otp_codes (id, email, code, purpose, expires_at, verified)
+### Actual Production Schema (7 Tables - 3NF Normalized, database/schema.sql)
+1. complaint_types (id, label_fr, label_ar, slug, sort_order) — lookup table for complaint categories
+2. users (id, full_name, family_name, email, password_hash, role ENUM(superadmin/admin/agent/citizen), is_active, last_login_at, created_at) — staff accounts
+3. citizens (id, full_name, cin UNIQUE, phone, email, created_at) — normalized citizen identity table
+4. complaints (id, reference_number UNIQUE, citizen_id FK, complaint_type_id FK, description, status ENUM, consent_given, assigned_agent_id FK, admin_note, resolution_details, signatory, submitted_at, resolved_at, updated_at)
+5. complaint_attachments (id, complaint_id FK, original_filename, storage_url, file_size_bytes, mime_type, uploaded_at)
+6. complaint_status_history (id, complaint_id FK, old_status, new_status, changed_by_user_id FK, note, changed_at) — full lifecycle audit trail
+7. platform_analytics_daily (id, report_date UNIQUE, total_submitted, total_resolved, total_in_review, avg_resolution_hours, active_subscribers, generated_at) — pre-aggregated analytics snapshots
 
 ---
 
@@ -243,26 +241,20 @@ Admin:
 - Impact: Exposes full_name, CIN, phone, email, complaint_type, subject, description for every citizen in the database.
 - Remediation Applied: getCitizenSessionEmail() compared against complaint.email. Unauthorized users see "*** Confidentiel ***" for all PII fields. PDF download endpoint requires email or CIN match in POST body.
 
-### Finding 2: Pickle Deserialization RCE in SGP.py (CRITICAL)
-- Vulnerable Code: pickle.load() used for model artifact deserialization in _load_brain()
-- Attack Vector: Replace model file with crafted pickle payload -> arbitrary Python code execution on Hugging Face server.
-- Additional Issue: random.choice() (Mersenne Twister - predictable PRNG) used in password seeding instead of secrets.choice() (OS-backed CSPRNG).
-- Remediation: Migrate to model.save('sgp.keras') + load_model('sgp.keras') for safe Keras serialization. Replace all random calls with secrets module.
-
-### Finding 3: Public Supabase Storage Buckets (HIGH)
+### Finding 2: Public Supabase Storage Buckets (HIGH)
 - Issue: Complaint attachments (citizen ID scans, documents) stored in publicly accessible Supabase buckets.
 - Impact: Anyone with the URL pattern can enumerate and download citizen identity documents.
 - Remediation: Migrate to private buckets. Generate time-bound presigned URLs (5-15 minute expiry) for authorized admin access only.
 
-### Finding 4: Plaintext PII in Database (HIGH)
+### Finding 3: Plaintext PII in Database (HIGH)
 - Issue: CIN and phone numbers stored as plaintext VARCHAR in MySQL.
 - Remediation: Application-layer AES-256-GCM encryption with envelope key management (per-record data key, master key in KMS).
 
-### Finding 5: Client-Side Admin Guard (MEDIUM)
+### Finding 4: Client-Side Admin Guard (MEDIUM)
 - Issue: sessionStorage.getItem("ecitizen_user_role") === "admin" used as frontend access gate.
 - Mitigation: All admin API routes require server-side X-Admin-Token verification. Client-side check is a UX convenience only, not a security boundary.
 
-### Finding 6: Synchronous Cascade Timeout (MEDIUM)
+### Finding 5: Synchronous Cascade Timeout (MEDIUM)
 - Issue: Complaint submission triggers sequential operations (DB write -> Supabase upload -> QR fetch -> PDF render -> Email send) exceeding Vercel's 10-second serverless timeout.
 - Remediation: Decompose into async pipeline: return HTTP 202 after DB write, background worker handles upload + PDF + email.
 
@@ -305,7 +297,7 @@ Admin:
 
 ## PRESENTATION OUTPUT REQUIREMENTS
 
-Generate content for exactly 15 slides. For every slide produce all four of the following sections without exception:
+Generate content for exactly 20 slides. For every slide produce all four of the following sections without exception:
 
 **[SLIDE NUMBER AND TITLE]** - Write in English. Keep titles concise and professional.
 
@@ -321,35 +313,45 @@ Generate content for exactly 15 slides. For every slide produce all four of the 
 
 ### Slide List:
 
-1. Title Slide (E-Citizen project, LAADNANI Moustapha, university, academic year 2024-2026, jury composition, E-CITIZEN logo, Ministry of Interior context)
+1. Host Organization Introduction - La Commune Rurale de Zaida (Overview of the rural commune: geographic location in the province of Midelt, Draa-Tafilalet region; administrative classification as a rural collectivity under the 2015 Organic Law on Communes; brief demographic and territorial profile; relationship to the Ministry of Interior through the provincial directorate. Include a locator map placeholder showing Zaida within the Moroccan administrative map.)
 
-2. Context and Problem Statement (E-government landscape in Morocco, Decret 2-19-1086, the gap in unified citizen complaint management, project motivation)
+2. Administrative Structure of Zaida (Organizational chart of the commune: the elected communal council, the president of the commune, the secretary general, and the functional divisions — technical services, financial bureau, civil status registry, urban planning. Describe the day-to-day administrative workflow: citizen requests, construction permits, civil registration, local tax collection. Note the manual paper-based processes still in use and their friction points.)
 
-3. Functional Scope and Key Features (3-step complaint submission stepper, real-time tracking with timeline, bilingual FR/AR support, admin dashboard, official PDF generation, email notifications)
+3. Digital Infrastructure Context at Zaida (Current state of digitization: systems in use at the commune — ROKHAS (online construction permit management platform), TGR portal (Treasury General of the Kingdom — online payment and budget tracking). Describe how the commune interfaces with central government digital platforms. Identify the digital gap: no unified platform for citizen complaints or feedback, all received informally via walk-in or phone.)
 
-4. System Architecture (Architecture diagram: Citizen Browser <-> Vercel Next.js BFF [DDoS protection, Edge Network] <-> Hugging Face FastAPI Core API <-> Aiven MySQL + Supabase Storage + Upstash Redis [Query Cache, TTL-based] + Gmail SMTP. Highlight the BFF pattern, data flow, and the Redis caching role)
+4. Problem Statement - The Complaint Management Gap (Narrative of the problem observed during the internship: citizens submit complaints manually, no reference number, no acknowledgment, no tracking. Complaints handled inconsistently across administrative units. No data collected for analysis or reporting to the Ministry of Interior. Draw the direct connection between this observed gap and the mandate of Decret 2-19-1086 on e-government services in Morocco.)
 
-5. Technology Choices and Justifications (Comparative table: Next.js 14 App Router vs Nuxt/Remix, FastAPI vs Django/Flask, Aiven MySQL vs PostgreSQL, Supabase Storage vs AWS S3, Upstash Redis read-through cache vs direct DB reads. Justify each with technical criteria: performance, ecosystem, cost, serverless compatibility. Include Vercel native DDoS protection as a zero-cost infrastructure advantage. Second section: Development Tooling — Git branching strategy, GitHub Actions CI/CD pipeline, Vercel webhook-triggered deployments, Hugging Face Spaces Docker-based backend deployment, npm + pip dependency management, environment variable isolation between frontend and backend.)
+5. Internship Mission and Project Genesis (Description of the internship mission assigned by the commune: analyze the complaint handling workflow, propose and prototype a digital solution. Explain how the E-Citizen project was conceived as the answer: a national-standard complaint portal replicable across Moroccan communes and ministries. State the academic and professional scope: PFE project for the 2024-2026 DUT Ingenierie des Donnees cycle, supervised by the Secretariat General of the Ministry of Interior.)
 
-6. Design System and Visual Identity (gov-* Tailwind color token architecture, Cairo/Tajawal typography, Moroccan Zellige pattern overlay, FR/AR bilingual RTL system, screenshots of key pages: Landing, Track, Admin)
+6. Title Slide (E-Citizen project, LAADNANI Moustapha, university, academic year 2024-2026, jury composition, E-CITIZEN logo, Ministry of Interior context, host organization: Commune Rurale de Zaida)
 
-7. Complaint Submission Flow (Sequence diagram: 3-step stepper -> client validation -> FastAPI submission -> MySQL write -> Supabase upload -> QR code fetch -> PDF generation with Amiri font -> Nodemailer email dispatch. Highlight the synchronous cascade timeout problem on Vercel 10s limit)
+7. Context and Problem Statement (E-government landscape in Morocco, Decret 2-19-1086, the gap in unified citizen complaint management, project motivation)
 
-8. Authentication and Session Management (Three-track diagram: 1) Email/Password: client -> POST /api/auth/login -> FastAPI bcrypt verify -> session cookie; 2) Google OAuth 2.0 Authorization Code Flow: GET /api/auth/google [CSRF state generation] -> Google Consent Screen -> GET /api/auth/google/callback [state validation + code exchange + profile fetch + email_verified check] -> OTP email dispatch -> POST /api/auth/google/verify [OTP validation] -> session cookie; 3) Citizen Registration: OTP request -> FastAPI user creation -> OTP email -> verify -> session cookie. HMAC-SHA256 token structure: base64url(payload).base64url(signature), payload fields: email / full_name / role / exp, httpOnly cookie, crypto.timingSafeEqual constant-time verification, 7-day TTL, AUTH_SESSION_SECRET env var chain. Highlight: no Google tokens stored server-side, admin accounts blocked from Google login, Authorization Code Flow chosen over Implicit Flow per OAuth 2.0 Security BCP.)
+8. Functional Scope and Key Features (3-step complaint submission stepper, real-time tracking with timeline, bilingual FR/AR support, admin dashboard, official PDF generation, email notifications)
 
-9. Security Audit - BOLA/IDOR Vulnerability (Attack diagram: sequential enumeration of CIT-2026-XXXX (9,999 combinations), unauthenticated access to PII. OWASP API Security Top 10 2021 - API1: Broken Object Level Authorization classification. Show the impact: full_name, CIN, phone, email, description exposed)
+9. System Architecture (Architecture diagram: Citizen Browser <-> Vercel Next.js BFF [DDoS protection, Edge Network] <-> Hugging Face FastAPI Core API <-> Aiven MySQL + Supabase Storage + Upstash Redis [Query Cache, TTL-based] + Gmail SMTP. Highlight the BFF pattern, data flow, and the Redis caching role)
 
-10. BOLA/IDOR Remediation (Before/after code comparison: unauthenticated route vs getCitizenSessionEmail() + email comparison. Show "*** Confidentiel ***" PII masking. Show PDF download endpoint requiring email or CIN verification in POST body)
+10. Technology Choices and Justifications (Comparative table: Next.js 14 App Router vs Nuxt/Remix, FastAPI vs Django/Flask, Aiven MySQL vs PostgreSQL, Supabase Storage vs AWS S3, Upstash Redis read-through cache vs direct DB reads. Justify each with technical criteria: performance, ecosystem, cost, serverless compatibility. Include Vercel native DDoS protection as a zero-cost infrastructure advantage. Second section: Development Tooling — Git branching strategy, GitHub Actions CI/CD pipeline, Vercel webhook-triggered deployments, Hugging Face Spaces Docker-based backend deployment, npm + pip dependency management, environment variable isolation between frontend and backend.)
 
-11. Security Audit - Pickle Deserialization Risk (Attack diagram: pickle.load() -> arbitrary code execution path. Show remediation: migrate to model.save + load_model for safe Keras serialization.)
+11. Design System and Visual Identity (gov-* Tailwind color token architecture, Cairo/Tajawal typography, Moroccan Zellige pattern overlay, FR/AR bilingual RTL system, screenshots of key pages: Landing, Track, Admin)
 
-12. Database Audit - Normalization Violations (Current 3-table schema vs target 9-table schema. Violation table: 1NF (PII duplication), 2NF (partial dependencies), missing status history, missing resolution_details in schema. Show impact on data integrity and scalability)
+12. Complaint Submission Flow (Sequence diagram: 3-step stepper -> client validation -> FastAPI submission -> MySQL write -> Supabase upload -> QR code fetch -> PDF generation with Amiri font -> Nodemailer email dispatch. Highlight the synchronous cascade timeout problem on Vercel 10s limit)
 
-13. Target Data Model and Migration Plan (ERD of the 9-table normalized schema: citizens, admins, subjects, complaint_types, complaints, complaint_attachments, status_history, resolution_reports, otp_codes. 3-phase migration plan: schema creation, data migration, application adaptation)
+13. Authentication and Session Management (Three-track diagram: 1) Email/Password: client -> POST /api/auth/login -> FastAPI bcrypt verify -> session cookie; 2) Google OAuth 2.0 Authorization Code Flow: GET /api/auth/google [CSRF state generation] -> Google Consent Screen -> GET /api/auth/google/callback [state validation + code exchange + profile fetch + email_verified check] -> OTP email dispatch -> POST /api/auth/google/verify [OTP validation] -> session cookie; 3) Citizen Registration: OTP request -> FastAPI user creation -> OTP email -> verify -> session cookie. HMAC-SHA256 token structure: base64url(payload).base64url(signature), payload fields: email / full_name / role / exp, httpOnly cookie, crypto.timingSafeEqual constant-time verification, 7-day TTL, AUTH_SESSION_SECRET env var chain. Highlight: no Google tokens stored server-side, admin accounts blocked from Google login, Authorization Code Flow chosen over Implicit Flow per OAuth 2.0 Security BCP.)
 
-14. Performance and Infrastructure Optimizations (4 pillars: 1) Redis read-through query cache on hot endpoints [track: 120s TTL, stats: 60s TTL] with write-through invalidation - eliminates repeated MySQL queries; 2) Async submission pipeline to resolve Vercel 10s timeout [HTTP 202 Accepted + background worker]; 3) Private Supabase buckets with time-bound presigned URLs [5-15 min expiry]; 4) CI/CD pipeline via GitHub Actions with Jest + Pytest. Vercel native DDoS protection as a free infrastructure layer)
+14. Security Audit - BOLA/IDOR Vulnerability (Attack diagram: sequential enumeration of CIT-2026-XXXX (9,999 combinations), unauthenticated access to PII. OWASP API Security Top 10 2021 - API1: Broken Object Level Authorization classification. Show the impact: full_name, CIN, phone, email, description exposed)
 
-15. Conclusion and Roadmap (Summary of technical contributions, security audit findings and remediations applied, lessons learned. Roadmap: AES-256-GCM PII encryption, full schema migration to 9-table model, Sentry error monitoring, Kafka event streaming for async complaint processing, multi-ministry expansion)
+15. BOLA/IDOR Remediation (Before/after code comparison: unauthenticated route vs getCitizenSessionEmail() + email comparison. Show "*** Confidentiel ***" PII masking. Show PDF download endpoint requiring email or CIN verification in POST body)
+
+16. Database Audit - Normalization Violations (Original 3-table flat schema vs the 7-table 3NF production schema in database/schema.sql. Violation table: 1NF (citizen PII duplicated in every complaint row), 2NF (citizen attributes depend on citizen identity, not the complaint primary key). Corrected schema introduces separate citizens table and complaint_types lookup, with complaint_status_history as the full audit trail.)
+
+17. Production Data Model - ERD (ERD of the 7-table normalized schema: complaint_types, users, citizens, complaints, complaint_attachments, complaint_status_history, platform_analytics_daily. Annotate foreign keys, ENUM fields, and cascade rules. Highlight the complaint_status_history table as the operational audit log and platform_analytics_daily as the pre-aggregated reporting layer.)
+
+18. Performance and Infrastructure Optimizations (4 pillars: 1) Redis read-through query cache on hot endpoints [track: 120s TTL, stats: 60s TTL] with write-through invalidation - eliminates repeated MySQL queries; 2) Async submission pipeline to resolve Vercel 10s timeout [HTTP 202 Accepted + background worker]; 3) Private Supabase buckets with time-bound presigned URLs [5-15 min expiry]; 4) CI/CD pipeline via GitHub Actions. Vercel native DDoS protection as a free infrastructure layer)
+
+19. Security Findings Summary (Consolidated table of all 5 security findings: BOLA/IDOR (CRITICAL, OWASP API1:2021, remediated), Public Supabase Buckets (HIGH, remediation: private bucket + presigned URLs), Plaintext PII (HIGH, remediation: AES-256-GCM encryption), Client-Side Admin Guard (MEDIUM, mitigated by server-side X-Admin-Token), Synchronous Cascade Timeout (MEDIUM, remediation: async pipeline). Show overall security posture improvement.)
+
+20. Conclusion and Roadmap (Summary of technical contributions: normalized schema, Redis cache layer, HMAC-SHA256 stateless sessions, manual OAuth 2.0 Authorization Code Flow, bilingual PDF generation, BOLA/IDOR remediation. Lessons learned. Roadmap: AES-256-GCM PII encryption, full schema migration with complaint_status_history integration, Sentry error monitoring, Kafka event streaming for async complaint processing, multi-commune and multi-ministry expansion aligned with the Zaida deployment use case.)
 
 ---
 
