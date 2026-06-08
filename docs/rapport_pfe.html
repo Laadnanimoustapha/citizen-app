@@ -410,8 +410,8 @@
           <div><span class="bold">Encadré par :</span></div>
           <div class="bold" style="margin-bottom: 10px;">Prof. H. NASSIRI</div>
           <div><span class="bold">Devant le jury composé de :</span></div>
-          <div>Enseignants-Chercheurs de l'EST Ouarzazate</div>
-          <div>Président de Jury &amp; Examinateurs</div>
+          <div></div>
+          <div>Prof. H. NASSIRI &amp; Prof. OUIDIRNE</div>
           <div>Année Académique : 2025/2026</div>
         </div>
       </div>
@@ -429,7 +429,7 @@
         <li style="margin-bottom: 12px;"><span class="bold">1. Analyse Fonctionnelle, Spécifications et Architecture Logicielle (MVC)</span>..................................................... 7</li>
         <li style="margin-bottom: 8px;">1.1 Analyse du Cycle de Vie (Cascade) et Spécification des Besoins............................................................................. 7</li>
         <li style="margin-bottom: 8px;">1.2 Le Modèle d'Architecture MVC (Modèle-Vue-Contrôleur)........................................................................................ 9</li>
-        <li style="margin-bottom: 12px;"><span class="bold">2. Algorithmique, Programmation en Langage C et Python</span>........................................................................ 11</li>
+        <li style="margin-bottom: 12px;"><span class="bold">2. Algorithmique, Programmation en Langage Python</span>........................................................................ 11</li>
         <li style="margin-bottom: 8px;">2.1 Structuration de la Logique Serveur sous FastAPI................................................................................................. 11</li>
         <li style="margin-bottom: 8px;">2.2 Implémentation Algorithmique de Génération de Références................................................................................... 13</li>
         <li style="margin-bottom: 12px;"><span class="bold">3. Modélisation, Normalisation et Gestion des Bases de Données (Aiven MySQL)</span>.......................................... 15</li>
@@ -448,9 +448,6 @@
         <li style="margin-bottom: 8px;">6.2 Flux Google OAuth 2.0 — Authorization Code Flow............................................................................................. 33</li>
         <li style="margin-bottom: 8px;">6.3 Protection des Routes et Middleware d'Autorisation........................................................................................... 34</li>
         <li style="margin-bottom: 8px;">6.4 Gestion des Sessions Citoyennes.................................................................................................................... 35</li>
-        <li style="margin-bottom: 12px;"><span class="bold">7. Analyse, Visualisation des Données et Statistiques Appliquées</span>............................................................... 37</li>
-        <li style="margin-bottom: 8px;">7.1 Calcul et Consolidation des KPI Opérationnels.................................................................................................. 37</li>
-        <li style="margin-bottom: 8px;">7.2 Modélisation Multi-Dimensions pour le Suivi Citoyen........................................................................................... 38</li>
         <li style="margin-bottom: 12px;"><span class="bold">8. Manuel d'Installation et Déploiement Cloud (Vercel &amp; Hugging Face)</span>................................................... 39</li>
         <li style="margin-bottom: 8px;">8.1 Conteneurisation de l'API FastAPI.................................................................................................................. 39</li>
         <li style="margin-bottom: 8px;">8.2 Pipeline de Déploiement Continu via GitHub Actions........................................................................................... 41</li>
@@ -514,11 +511,6 @@
             <td>Méthode de signature cryptographique utilisée pour sceller les cookies de session avec l'algorithme SHA-256.</td>
           </tr>
           <tr>
-            <td><strong>LSTM</strong></td>
-            <td>Long Short-Term Memory</td>
-            <td>Réseau de neurones récurrents (RNN) capable de mémoriser les dépendances à long terme dans des séquences de caractères.</td>
-          </tr>
-          <tr>
             <td><strong>TTL</strong></td>
             <td>Time To Live</td>
             <td>Durée de vie configurée sur les clés en mémoire Upstash Redis (Query Cache) pour invalider automatiquement le cache.</td>
@@ -527,11 +519,6 @@
             <td><strong>CNDP</strong></td>
             <td>Commission Nationale de contrôle de la protection des Données à caractère Personnel</td>
             <td>Autorité marocaine régissant le traitement des données dans le strict respect de la Loi 09-08.</td>
-          </tr>
-          <tr>
-            <td><strong>ETL</strong></td>
-            <td>Extract, Transform, Load</td>
-            <td>Pipeline d'intégration et de traitement de données pour extraire les réclamations et charger des résumés statistiques.</td>
           </tr>
           <tr>
             <td><strong>BOLA / IDOR</strong></td>
@@ -629,10 +616,10 @@
     <!-- CHAPITRE II -->
     <div class="chapter">
       <div class="chapter-num">Chapitre 2</div>
-      <h2 class="chapter-title">2. Algorithmique, Programmation en Langage C et Python</h2>
+      <h2 class="chapter-title">2. Algorithmique, Programmation en Langage Python</h2>
       
       <div class="callout">
-        <div class="callout-title">Correspondance avec le module : M111 / M112 Algorithmique, Langage C et Python</div>
+        <div class="callout-title">Correspondance avec le module : M111 / M112 Algorithmique, Langage Python</div>
         <p class="no-indent">Ce chapitre démontre comment les bases de l'algorithmique et la programmation en Python ont permis de construire la logique métier de l'API REST de gestion des réclamations.</p>
       </div>
 
@@ -882,32 +869,6 @@ export function middleware(request: NextRequest) {
 
     <div class="page-break"></div>
 
-    <!-- CHAPITRE VII -->
-    <div class="chapter">
-      <div class="chapter-num">Chapitre 7</div>
-      <h2 class="chapter-title">7. Analyse, Visualisation des Données et Statistiques Appliquées</h2>
-      
-      <div class="callout">
-        <div class="callout-title">Correspondance avec le module : M125 Statistiques Appliquées</div>
-        <p class="no-indent">Ce chapitre décrit le pipeline ETL de consolidation statistique et l'affichage des métriques de performance administrative.</p>
-      </div>
-
-      <h3 class="section-title">7.1 Calcul et Consolidation des KPI Opérationnels</h3>
-      <p>Le tableau de bord statistique intègre des calculs d'agrégation d'indicateurs de performance. Pour assurer des performances maximales sans impacter la base transactionnelle lors des chargements de pages, un pipeline d'agrégation effectue un calcul périodique sur les métriques clés :</p>
-      <ul>
-        <li><strong>Volume Total :</strong> <code>COUNT(id)</code> pour mesurer la charge globale de traitement.</li>
-        <li><strong>Temps de Traitement Moyen (MTTR) :</strong> Calculé par la moyenne de la différence temporelle entre la date de soumission et la date de résolution :
-          <div class="math-block">MTTR = (1 / N) * Sum(TIMESTAMPDIFF(HOUR, created_at, resolved_at))</div>
-        </li>
-      </ul>
-
-      <div class="page-break"></div>
-
-      <h3 class="section-title">7.2 Modélisation Multi-Dimensions pour le Suivi Citoyen</h3>
-      <p>Ces données pré-calculées alimentent directement des vues consolidées d'aide à la décision pour le management public interministériel, permettant de détecter les goulots d'étranglement ou les retards de traitement de dossiers administratifs spécifiques. Les informations consolidées sont matérialisées quotidiennement par un script ETL autonome alimentant une table décisionnelle dédiée, évitant ainsi l'exécution répétitive de jointures lourdes en production.</p>
-    </div>
-
-    <div class="page-break"></div>
 
     <!-- CHAPITRE VIII -->
     <div class="chapter">
