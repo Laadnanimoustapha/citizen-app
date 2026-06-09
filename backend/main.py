@@ -59,41 +59,56 @@ def _redis_headers() -> dict:
 def _redis_base() -> str:
     return os.environ.get("UPSTASH_REDIS_REST_URL", "")
 
+import time
+_memory_cache = {}
+
 def cache_get(key: str) -> Optional[str]:
     base = _redis_base()
-    if not base:
-        return None
-    try:
-        encoded_key = quote(key, safe="")
-        resp = httpx.get(f"{base}/GET/{encoded_key}", headers=_redis_headers(), timeout=2)
-        if resp.status_code == 200:
-            result = resp.json().get("result")
-            return result
-    except Exception as e:
-        print(f"Redis cache_get error: {e}")
+    if base:
+        try:
+            encoded_key = quote(key, safe="")
+            resp = httpx.get(f"{base}/GET/{encoded_key}", headers=_redis_headers(), timeout=2)
+            if resp.status_code == 200:
+                return resp.json().get("result")
+        except Exception as e:
+            print(f"Redis cache_get error: {e}")
+            
+    # Fallback to memory
+    if key in _memory_cache:
+        val, expiry = _memory_cache[key]
+        if time.time() < expiry:
+            return val
+        else:
+            del _memory_cache[key]
     return None
 
 def cache_set(key: str, value: str, ttl: int) -> None:
     base = _redis_base()
-    if not base:
-        return
-    try:
-        encoded_key = quote(key, safe="")
-        encoded_value = quote(value, safe="")
-        httpx.get(f"{base}/SET/{encoded_key}/{encoded_value}/EX/{ttl}", headers=_redis_headers(), timeout=2)
-    except Exception as e:
-        print(f"Redis cache_set error: {e}")
+    if base:
+        try:
+            encoded_key = quote(key, safe="")
+            encoded_value = quote(value, safe="")
+            httpx.get(f"{base}/SET/{encoded_key}/{encoded_value}/EX/{ttl}", headers=_redis_headers(), timeout=2)
+            return
+        except Exception as e:
+            print(f"Redis cache_set error: {e}")
+            
+    # Fallback to memory
+    _memory_cache[key] = (value, time.time() + ttl)
 
 def cache_delete(*keys: str) -> None:
     base = _redis_base()
-    if not base:
-        return
+    if base:
+        for key in keys:
+            try:
+                encoded_key = quote(key, safe="")
+                httpx.get(f"{base}/DEL/{encoded_key}", headers=_redis_headers(), timeout=2)
+            except Exception as e:
+                print(f"Redis cache_delete error ({key}): {e}")
+                
+    # Fallback to memory
     for key in keys:
-        try:
-            encoded_key = quote(key, safe="")
-            httpx.get(f"{base}/DEL/{encoded_key}", headers=_redis_headers(), timeout=2)
-        except Exception as e:
-            print(f"Redis cache_delete error ({key}): {e}")
+        _memory_cache.pop(key, None)
 
 def hash_code(code: str) -> str:
     return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
