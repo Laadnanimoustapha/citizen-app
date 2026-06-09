@@ -47,6 +47,37 @@ export async function POST(request: Request) {
     }
 
     const result = await backendResponse.json();
+    
+    if (result.success && result.code) {
+      const { sendEmail } = await import("@/lib/mailer");
+      const html = `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#083D30">
+        <h2 style="margin:0 0 12px">Verification de votre compte E-CITIZEN</h2>
+        <p>Bonjour ${normalizedName},</p>
+        <p>Utilisez le code suivant pour confirmer votre adresse e-mail et creer votre compte :</p>
+        <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
+          ${result.code}
+        </div>
+        <p>Ce code expire dans 10 minutes.</p>
+      </div>
+      `;
+      
+      const emailSent = await sendEmail({
+        to: normalizedEmail,
+        subject: "Code de verification E-CITIZEN",
+        html,
+      });
+
+      if (!emailSent) {
+        return NextResponse.json(
+          { success: false, error: "Verification email could not be sent." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Do not leak the code to the client
+    delete result.code;
     const response = NextResponse.json(result);
 
     response.cookies.set(

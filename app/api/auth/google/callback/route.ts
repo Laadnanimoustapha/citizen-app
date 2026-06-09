@@ -122,6 +122,33 @@ export async function GET(request: NextRequest) {
     if (!backendResponse.ok) {
       return redirectToLogin(origin, "server");
     }
+    
+    const result = await backendResponse.json();
+    
+    if (result.success && result.code) {
+      const { sendEmail } = await import("@/lib/mailer");
+      const html = `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#083D30">
+        <h2 style="margin:0 0 12px">Verification de votre compte E-CITIZEN</h2>
+        <p>Bonjour ${fullName},</p>
+        <p>Utilisez le code suivant pour confirmer votre connexion Google :</p>
+        <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#FAF8F2;border:1px solid #D4AF37;padding:14px 18px;width:max-content">
+          ${result.code}
+        </div>
+        <p>Ce code expire dans 10 minutes.</p>
+      </div>
+      `;
+      
+      const emailSent = await sendEmail({
+        to: userInfo.email,
+        subject: "Code de verification E-CITIZEN (Google)",
+        html,
+      });
+
+      if (!emailSent) {
+        return redirectToLogin(origin, "server");
+      }
+    }
 
     const response = NextResponse.redirect(`${origin}/login?google_verify=true&email=${encodeURIComponent(userInfo.email || "")}`);
     

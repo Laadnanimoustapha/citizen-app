@@ -357,16 +357,9 @@ def request_signup_code(req: SignupCodeRequest):
         )
 
     code = str(secrets.randbelow(900000) + 100000)
-    sent = send_email(
-        email,
-        "Code de verification E-CITIZEN",
-        build_verification_email(full_name, code, "votre adresse e-mail et creer votre compte")
-    )
-    if not sent:
-        raise HTTPException(status_code=500, detail="Verification email could not be sent.")
-
+    
     store_verification_code("signup", email, code)
-    return {"success": True, "email": email, "message": "Verification code sent."}
+    return {"success": True, "email": email, "code": code, "message": "Verification code generated."}
 
 @app.post("/auth/register/verify-code", response_model=LoginResponse)
 def verify_signup_code(req: SignupVerifyRequest):
@@ -400,16 +393,8 @@ def request_google_code(req: GoogleCodeRequest):
     full_name = req.fullName.strip()
     code = str(secrets.randbelow(900000) + 100000)
 
-    sent = send_email(
-        email,
-        "Code de verification E-CITIZEN (Google)",
-        build_verification_email(full_name, code, "votre connexion Google")
-    )
-    if not sent:
-        raise HTTPException(status_code=500, detail="Verification email could not be sent.")
-
     store_verification_code("google", email, code)
-    return {"success": True, "email": email, "message": "Verification code sent."}
+    return {"success": True, "email": email, "code": code, "message": "Verification code generated."}
 
 @app.post("/auth/google/verify-code", response_model=LoginResponse)
 def verify_google_code(req: GoogleVerifyRequest):
