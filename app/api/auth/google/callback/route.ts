@@ -107,21 +107,15 @@ export async function GET(request: NextRequest) {
       return redirectToLogin(origin, "admin");
     }
 
-    // OTP flow bypassed for Google Login
     const fullName = userInfo.name || userInfo.email;
     const backendUrl = process.env.HF_BACKEND_URL;
-    const adminSecret = process.env.ADMIN_API_SECRET || process.env.HF_ADMIN_TOKEN;
     
-    const backendResponse = await fetch(`${backendUrl}/auth/google/bypass`, {
+    const backendResponse = await fetch(`${backendUrl}/auth/google/request-code`, {
       method: "POST",
-      headers: { 
-        "Content-Type": "application/json",
-        ...(adminSecret ? { "X-Admin-Token": adminSecret } : {})
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         fullName,
         email: userInfo.email,
-        role: requestedMode === "admin" ? "admin" : "citizen",
       }),
     });
 
@@ -129,20 +123,20 @@ export async function GET(request: NextRequest) {
       return redirectToLogin(origin, "server");
     }
 
-    const response = NextResponse.redirect(`${origin}/login?google=complete`);
+    const response = NextResponse.redirect(`${origin}/login?google_verify=true&email=${encodeURIComponent(userInfo.email || "")}`);
     
-    const sessionValue = createAuthSession({
+    const verifySession = createGoogleSession({
       email: userInfo.email,
       full_name: fullName,
       role,
     });
 
     clearOAuthCookies(response);
-    response.cookies.set(AUTH_SESSION_COOKIE, sessionValue, {
+    response.cookies.set("google_verify_session", verifySession, {
       httpOnly: true,
       sameSite: "lax",
       secure: requestUrl.protocol === "https:",
-      maxAge: AUTH_SESSION_MAX_AGE,
+      maxAge: 300,
       path: "/",
     });
 
